@@ -15,7 +15,7 @@ import { track, spawns } from '../server/campus.mjs';
 function loadWheels(profile) {
   if (profile === 'bike') return createTriumphModel(THREE, {batch: false});
   const names = {swift:'swift-zc33s', jimny:'jimny-jb74', passat:'passat-gt',
-    golf:'golf-gt', cayman:'cayman-gt', univ:'univ-gt'};
+    golf:'golf-gt', cayman:'cayman-gt', univ:'univ-gt', a4:'a4-b8'};
   const data = readFileSync(new URL('../dist/assets/models/'+names[profile]+'.glb', import.meta.url));
   const gltf = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)));
   const roots = gltf.scenes[gltf.scene ?? 0].nodes.map(i => gltf.nodes[i]);

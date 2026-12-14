@@ -40,6 +40,7 @@ export async function loadFleetCar(filename) {
 export const loadGolf = () => loadFleetCar('golf-gt');
 export const loadCayman = () => loadFleetCar('cayman-gt');
 export const loadUniv = () => loadFleetCar('univ-gt');
+export const loadA4 = () => loadFleetCar('a4-b8');
 
 export function rigWheels(group,scene,wheelParts,calipers){
   group.updateMatrixWorld(true);

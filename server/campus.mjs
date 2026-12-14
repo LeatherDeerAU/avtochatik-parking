@@ -57,7 +57,7 @@ function loadCampus() {
   });
 }
 
-// The existing row is seven bays. Find the remaining bays from the painted
+// The existing row has one bay per fleet model. Find the remaining bays from the painted
 // dividers, without changing vehicleCount (which would move parked visitors).
 function spawnBays({spawn, angles, markings}, track) {
   const slots = spawn.map(([x, , z], i) => ({x, z, yaw: angles[i]}));

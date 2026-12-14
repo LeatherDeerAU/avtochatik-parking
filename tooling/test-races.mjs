@@ -62,7 +62,7 @@ for(const t of courses){
  for(const car of carDescriptions){
   const p=profiles[car.profile],m={};resetMotion(m);
   let pos=t.at(0,-1.3),index=0,d=0,time=0,maxDist=0;
-  const offset=p.base*p.front+({swift:-1.35,passat:-1.31,golf:-1.37,jimny:-1.125,univ:-1.31,cayman:-1.259,bike:-.7})[car.profile];
+  const offset=p.base*p.front+({swift:-1.35,passat:-1.31,golf:-1.37,jimny:-1.125,univ:-1.31,cayman:-1.259,a4:-1.318,bike:-.7})[car.profile];
   while(time<130&&index<t.gates.length){
    const input=previewInput(t,d,pos,pos.yaw,m.speed);
    stepMotion(m,p,input);time+=dt;

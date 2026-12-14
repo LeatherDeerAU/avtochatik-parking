@@ -1,6 +1,6 @@
 export { loadPassat } from './passat.js?v=20261214f';
 export { loadTriumph } from './triumph.js?v=20261113';
-export { loadGolf, loadCayman, loadUniv } from './fleet-cars.js?v=20261214f';
+export { loadGolf, loadCayman, loadUniv, loadA4 } from './fleet-cars.js?v=20261214f';
 
 import {loadFleetCar} from './fleet-cars.js?v=20261214f';
 

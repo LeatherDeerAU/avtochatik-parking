@@ -9,7 +9,7 @@ type Pose={x:number,z:number,yaw:number};
 type Normal={x:number,z:number};
 
 // Relative inertia for contact response. Effective bike mass includes the rider.
-const mass:Record<string,number>={swift:1,jimny:1.13,passat:1.52,bike:.32,golf:1.32,cayman:1.36,univ:1.42};
+const mass:Record<string,number>={swift:1,jimny:1.13,passat:1.52,bike:.32,golf:1.32,cayman:1.36,univ:1.42,a4:1.67};
 export function overlap(a:Pose,model:number,b:State){
   const dx=b.x-a.x,dz=b.z-a.z;
   if(dx*dx+dz*dz>36)return null;

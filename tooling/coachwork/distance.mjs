@@ -17,7 +17,8 @@ const distantSimplifier={
 const validator=require('node:fs').existsSync('outputs/gltf-validator/index.js')
   ? require('../../outputs/gltf-validator') : require('gltf-validator');
 const count=d=>d.getRoot().listNodes().reduce((s,n)=>s+(n.getMesh()?.listPrimitives()||[]).reduce((t,p)=>t+p.getIndices().getCount()/3,0),0);
-for(const name of ['swift-zc33s','jimny-jb74','golf-gt','cayman-gt','univ-gt','passat-gt']){
+const names=['swift-zc33s','jimny-jb74','golf-gt','cayman-gt','univ-gt','passat-gt','a4-b8'];
+for(const name of process.argv.length>2?process.argv.slice(2):names){
   const d=await io.read('dist/assets/models/'+name+'.glb');
   const before=count(d);
   const materials=new Set(d.getRoot().listMaterials().map(m=>m.getName()));

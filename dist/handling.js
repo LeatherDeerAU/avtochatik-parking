@@ -17,7 +17,9 @@ export const profiles = {
   cayman: {layout:'RWD', base:2.416, front:.45, height:.46, grip:1.02, launch:6.7, wattsKg:132, limit:7300, gears:[67,113,159,203,244,277], lock:.54, cylinders:6,
     pickup:.09, shiftTime:.215, cut:.60, engineDrag:1.06, stopG:1.075},
   univ:   {layout:'FWD', base:2.75, front:.61, height:.53, grip:.93, launch:5.9, wattsKg:86, limit:6200, gears:[46,79,119,157,196,226,250], lock:.54, cylinders:4,
-    pickup:.126, shiftTime:.18, cut:.35, engineDrag:.69, stopG:.955}
+    pickup:.126, shiftTime:.18, cut:.35, engineDrag:.69, stopG:.955},
+  a4:     {layout:'AWD', base:2.808, front:.57, height:.54, grip:.93, launch:5.6, wattsKg:77, limit:4800, gears:[43,79,121,166,211,245], lock:.54, cylinders:4,
+    pickup:.15, shiftTime:.27, cut:.66, engineDrag:.8, stopG:.97}
 };
 
 export const stepTime = 1/120;
@@ -112,7 +114,7 @@ export function stepMotion(s,p,input,dt=stepTime) {
   s.brake=damp(s.brake,demand,rate,dt);
   const thrust=gearbox(s,p,speed*3.6,dt,throttle);
   const drive=driveLayout(p,s);
-  const share=drive==='FWD'?1:drive==='4H'? .5:0;
+  const share=drive==='FWD'?1:drive==='4H'? .5:drive==='AWD'? .4:0;
   // X locks the rear axle. The bike has a conventional rear brake instead.
   const pull=input.handbrake&&!brake&&!s.reversing&&speed>1;
   s.handbrake=damp(s.handbrake,pull?1:0,pull?25:share===1?4.6:7,dt);

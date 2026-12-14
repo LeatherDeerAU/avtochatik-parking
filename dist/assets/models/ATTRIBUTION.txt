@@ -154,6 +154,14 @@ License: Creative Commons Attribution 4.0 (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 Changes: normalized to 4.680 m length and approximately 2.750 m wheelbase with longitudinal axle/arch calibration; dark grey clearcoat, glazing, lights, cabin and trim materials rebuilt; four wheel pivots and fixed brake calipers; covered duplicate hood panels removed from the front clip and main shell to prevent z-fighting; static geometry batched by material; detail-preserving simplification and Meshopt compression. The source is an approximate visual model, not factory CAD.
 
+Audi A4 Avant B8 (Denis, Quarzgrau LY7G, 2008):
+Source: Audi A4 B8 2007-2015, by Merc_TV (szymonpasterczyk)
+https://sketchfab.com/3d-models/audi-a4-b8-2007-2015-92c5c5ff3f624e8091d0103624257d43
+Author profile: https://sketchfab.com/szymonpasterczyk
+License: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Changes: the source is a kit of game-ready A4 B8 variants without textures. The facelift Avant body was combined with the pre-facelift front bumper, grille and headlights of the sedan from the same kit, refitted to the Avant panels; damage and low-detail parts removed; the single authored wheel duplicated and mirrored to four pivots with fixed brake hubs; normalized to 4.703 m length; Quarzgrau clearcoat, glazing, lights, cabin and trim materials rebuilt; chrome window surrounds along the roof line, A-pillars and belt line with black B-pillars and rear door posts, aluminium roof rails; roof antenna removed; slash-cut twin exhaust tips modelled; chrome TDI lettering with a quattro bar on the tailgate and a quattro bar on the grille, extruded from glyph outlines of Orbitron (Copyright 2018 The Orbitron Project Authors, https://github.com/theleagueof/orbitron, Reserved Font Name "Orbitron") and Michroma (Copyright 2011 The Michroma Project Authors, https://github.com/googlefonts/Michroma-font), both under the SIL Open Font License 1.1, https://openfontlicense.org; static geometry batched by material; detail-preserving simplification, Meshopt compression and glTF validation. ../rain/a4-b8.glb is a reduced-detail version of the same asset. Tail lights and tailgate keep the facelift shape, so the model is an approximate representation of the owner's 2008 car. Rebuild with model-sources/a4/prepare.mjs.
+
 After Rain environment and derivative assets
 
 Poly Haven, CC0 1.0, https://polyhaven.com/license

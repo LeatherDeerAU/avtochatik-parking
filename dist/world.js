@@ -12,7 +12,7 @@ import {avenue,vehicleLevels,swiftDetails,thumbnails} from './street-detail.js?v
 import * as THREE from 'three';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { RoundedBoxGeometry } from './assets/RoundedBoxGeometry.js';
-import { loadSwift, loadJimny, loadPassat, loadTriumph, loadGolf, loadCayman, loadUniv } from './imported-cars.js?v=20261214f';
+import { loadSwift, loadJimny, loadPassat, loadTriumph, loadGolf, loadCayman, loadUniv, loadA4 } from './imported-cars.js?v=20261214f';
 import { buildBenois, drawBenoisMap } from './benois.js?v=poly1';
 import { contactShadows } from './parking-surfaces.js?v=race3';
 import {parkedContact,slidePast} from './parked-contact.js';
@@ -381,7 +381,7 @@ waterLines = benois.waterLines;
 
 let importedCars;
 try {
-  importedCars = await Promise.all([loadSwift(), loadJimny(), loadPassat(), loadTriumph(), loadGolf(), loadCayman(), loadUniv()]);
+  importedCars = await Promise.all([loadSwift(), loadJimny(), loadPassat(), loadTriumph(), loadGolf(), loadCayman(), loadUniv(), loadA4()]);
 } catch (error) {
   $('loading').hidden = true;
   $('error').hidden = false;
@@ -393,7 +393,7 @@ try {
 function finishPaint(car) {
   const finishes=new Map();
   function finish(source) {
-    if(!/^(New_Material|Color_F03|midsize_body|Golf white paint|Cayman red paint|UNI-V dark grey paint)$/.test(source.name))return source;
+    if(!/^(New_Material|Color_F03|midsize_body|Golf white paint|Cayman red paint|UNI-V dark grey paint|A4 Quarzgrau paint)$/.test(source.name))return source;
     if(!finishes.has(source)){
       const coat=new THREE.MeshPhysicalMaterial();
       THREE.MeshStandardMaterial.prototype.copy.call(coat,source);

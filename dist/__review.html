@@ -4,7 +4,7 @@
 <nav><button>SIDE</button><button>FRONT</button><button>REAR</button><button>TOP</button><button>3/4</button><button>CLAY</button><button>GRAZING</button><button>MOTION</button></nav><output id="stats">Loading</output>
 <script type="module">
 import * as THREE from 'three';
-import {loadSwift,loadJimny,loadPassat,loadTriumph,loadGolf,loadCayman,loadUniv} from './imported-cars.js?v=20261214f';
+import {loadSwift,loadJimny,loadPassat,loadTriumph,loadGolf,loadCayman,loadUniv,loadA4} from './imported-cars.js?v=20261214f';
 import {buildBenois} from './benois.js?v=20261113';
 const scene=new THREE.Scene();scene.background=new THREE.Color('#e7e7e7');
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.body.append(renderer.domElement);
@@ -22,7 +22,7 @@ if(['benois','ferrum','stop','courts'].includes(mode)){
  campus=buildBenois({box,cylinder,sphere,sign,material,asphaltTexture:()=>{const c=document.createElement('canvas');c.width=c.height=2;const ctx=c.getContext('2d');ctx.fillStyle='#999';ctx.fillRect(0,0,2,2);return new THREE.CanvasTexture(c);}});scene.add(campus.group);
  if(mode==='courts'){center.set(35.4,1.5,-47);span=30;}else if(mode==='stop'){center.set(109,2,-105);span=23;}else{const p=campus.buildingPlans.find(p=>mode==='ferrum'?p.osmId==='14421385':p.osmId==='7360389');const points=p.outer.slice(0,-1);center.set(points.reduce((s,p)=>s+p[0],0)/points.length,p.height*.35,points.reduce((s,p)=>s+p[1],0)/points.length);span=mode==='ferrum'?65:80;}
 }else{
- model=await ({swift:loadSwift,jimny:loadJimny,passat:loadPassat,triumph:loadTriumph,golf:loadGolf,cayman:loadCayman,univ:loadUniv}[mode])();scene.add(model.group);
+ model=await ({swift:loadSwift,jimny:loadJimny,passat:loadPassat,triumph:loadTriumph,golf:loadGolf,cayman:loadCayman,univ:loadUniv,a4:loadA4}[mode])();scene.add(model.group);
  if(mode!=='triumph'){const bounds=new THREE.Box3().setFromObject(model.group);center.copy(bounds.getCenter(new THREE.Vector3()));span=bounds.getSize(new THREE.Vector3()).z*.66;}
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),material('#c5c5c5',1));floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
 }
