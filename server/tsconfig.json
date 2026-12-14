@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target":"es2023", "module":"nodenext", "allowImportingTsExtensions":true,
+    "noEmit":true, "strict":true, "allowJs":true, "skipLibCheck":true,
+    "erasableSyntaxOnly":true
+  },
+  "include":["*.ts"]
+}

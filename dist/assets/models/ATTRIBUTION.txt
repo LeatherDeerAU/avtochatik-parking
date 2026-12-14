@@ -1,0 +1,211 @@
+Suzuki Swift Sport model
+
+Title: 2020 Suzuki Swift Sport (ZC33S)
+Author: DisneyCars (supercarmodels)
+Author profile: https://sketchfab.com/supercarmodels
+Source: https://sketchfab.com/3d-models/2020-suzuki-swift-sport-zc33s-00a05ca44b4345acbc0540e1e9517db9
+License: Creative Commons Attribution 4.0 International
+License URL: https://creativecommons.org/licenses/by/4.0/
+
+Adaptations in this project include scale, placement, yellow paint material,
+lighting adjustments and wheel pivots for interaction. The source is titled
+2020. It is used to represent the same ZC33S body generation as the user's
+2018 car. This is an approximate representation of that individual vehicle.
+
+Suzuki Jimny model
+
+Title: 2018 Suzuki Jimny (unrefined version)
+Author: @ShreyanshChaurasia_12 (shreyanshchaurasia13)
+Author profile: https://sketchfab.com/shreyanshchaurasia13
+Source: https://sketchfab.com/3d-models/2018-suzuki-jimny-unrefined-version-ee7a2a2d6a104fffadd3110044af2389
+License: Creative Commons Attribution 4.0 International
+License URL: https://creativecommons.org/licenses/by/4.0/
+
+Adaptations include removal of wireframe line objects, scale and placement,
+sand-beige body and roof materials, dark trim and wheel pivots. The source is
+titled 2018 and depicts the same body generation as the user's reference.
+The individual vehicle's approximate 2024 year has not been independently verified.
+
+Volkswagen Passat CC model
+
+Title: Volkswagen Passat Facelift CC (2008-2016)
+Author: Merc_TV (szymonpasterczyk)
+Author profile: https://sketchfab.com/szymonpasterczyk
+Source: https://sketchfab.com/3d-models/volkswagen-passat-facelift-cc-2008-2016-0c91dd904d43473bb60f68be0137b0ca
+License: Creative Commons Attribution 4.0 International
+License URL: https://creativecommons.org/licenses/by/4.0/
+
+Adaptations include assembly of the facelift body, hood and headlight glass,
+removal of alternate parts, white paint, material batching, metric scale,
+four copies of the wheel prototype and independent wheel pivots. Used as an
+approximation of Gleb's white 2012 facelift CC. Engine and power are unknown.
+Further adaptations: detail-preserving normal-aware simplification,
+1.417 m body height, 235/40 R18 wheel proportions, brake discs and calipers,
+white clearcoat, charcoal cabin materials, individually sorted glass,
+and separate rear lens and LED materials. These are representative stock
+proportions, not confirmation of the individual car's wheel/trim specification.
+
+Legacy Triumph scan (retained source asset; not loaded by the current world)
+
+Source title: 2013 Triumph Street Triple 675
+Author: johnnokomis
+Author profile: https://sketchfab.com/johnnokomis
+Source: https://sketchfab.com/3d-models/2013-triumph-street-triple-675-fb5cf269c2da4049ba3b61e35a2ed723
+License: Creative Commons Attribution 4.0 International
+License URL: https://creativecommons.org/licenses/by/4.0/
+
+The retained triumph.glb was an earlier approximate adaptation of the 2013 scan.
+It is no longer loaded or used as geometry by the active motorcycle.
+
+Current Triumph Street Triple 765 RS MY23 game reconstruction
+
+Original procedural geometry: dist/triumph-model.js.
+Reference images and specifications (viewed for reconstruction, not redistributed as textures):
+https://triumph-mediakits.com/en/news-articles/the-new-2023-street-triple-765-range-race-powered-naked-sports-perfection.html
+https://www.triumphmotorcycles.co.uk/for-the-ride/news/motorcycles/q-and-a-street-triple-765-2023-03-07
+Metric anchors: 1.399 m wheelbase, 2.052 m length, .792 m handlebar ends,
+120/70 R17 front and 180/55 R17 rear tyres, 23.2 degree headstock rake.
+Tank, twin lights, subframe and engine are authored game approximations;
+unseen structure, fine castings, finish and minor fittings are not factory CAD.
+Independent body, steering and front/rear rotating owners preserve attachments.
+
+Vehicle delivery optimization
+
+swift.opt.glb, jimny.opt.glb and passat.opt.glb use lossless Meshopt compression.
+Source attribution/licenses above also apply to these derived files.
+Jimny axle calibration retains 3.550 m length and restores 2.250 m wheelbase,
+moving axle/arch regions without stretching tyres. Stock tyre specification
+and model trim are not confirmed for the individual vehicle.
+Suzuki specification: https://www.suzuki.co.jp/suzuki_digital_library/pdf/1_auto/jimnysmall/195.pdf
+Decoder: three.js r170 / meshoptimizer, MIT; see ../three.LICENSE.txt and
+../meshoptimizer.LICENSE.txt. Polygon union: polygon-clipping 0.15.7, MIT;
+see ../polygon-clipping.LICENSE.txt.
+
+Benois and Ferrum business centers and Polustrovo business-park territory
+
+Original procedural game reconstruction in dist/benois.js, dist/benois-campus.js and dist/benois-architecture.js.
+This is not a downloaded architectural model, survey or photogrammetry.
+Building footprints, roads, paths, parking areas, ponds and parks are based on
+OpenStreetMap data. Facades, heights where unspecified, planting, parking bay
+markings and the panorama-referenced sports court are approximate game scenery.
+Parking bays are generated as non-overlapping rectangles; the central lot has
+aligned rows, clear connector aisles and narrow dividers with lamp posts based
+on the aerial tour. Small digitising bends in aisle centrelines are straightened.
+Theatrical figures and facade textures are drawn procedurally for this scene;
+no photographs or panorama textures are redistributed. Facade mullions, projecting
+frames, glazed entrance structures, canopies, roof rails and rooftop equipment
+are original three-dimensional geometry in dist/benois-architecture.js.
+Ferrum I and Ferrum II retain their OSM footprints and seven/ten-storey heights.
+Their folded glass and weathering-steel facades are original approximate geometry
+in dist/ferrum-architecture.js, based on the owner's photographs:
+https://teorema.info/business-centers/108/ferrum
+Mapped street lamps, fences, walls, gates and lift gates use OSM positions.
+
+Geographic data: copyright OpenStreetMap contributors, accessed 2026-11-11.
+License: Open Data Commons Open Database License (ODbL) 1.0
+Copyright and attribution: https://www.openstreetmap.org/copyright
+License text: https://opendatacommons.org/licenses/odbl/1-0/
+Campus boundary: https://www.openstreetmap.org/relation/7360394
+Benois footprints: relations 7360389 and 7360393.
+Source data were fetched through the official OSM API, selected, and converted
+to GeoJSON; relation member rings were stitched and duplicate ways omitted.
+The adapted geographic database remains available under ODbL 1.0 at
+../benois-layout.json (relative to this file).
+Procedural facade artwork and vehicle models are separate from that database.
+
+Reference building: BC Benois, 2k2 Piskaryovsky Prospekt, Saint Petersburg.
+Architect: TCHOBAN VOSS Architekten.
+Owner photographs: https://teoremaspb.ru/
+Owner building page: https://teorema.info/business-centers/107/benua
+Rear parking reference, linked from the owner's site:
+https://360space.ru/catalog/360-biznes-park-polustrovo/fullscreen/
+Yandex street and internal-territory panoramas (visual reference only):
+https://yandex.ru/maps/org/benua/1090697752/panorama/
+https://yandex.ru/maps/?panorama%5Bpoint%5D=30.404097%2C59.959787&panorama%5Bdirection%5D=26.649455%2C0&panorama%5Bfull%5D=true
+Architectural reference:
+https://www.baunetz-architekten.de/tchoban-voss-architekten/31087/projekt/4549429
+
+
+2026 Ferrum stop reference (visual reference only):
+https://yandex.ru/maps/2/saint-petersburg/?panorama%5Bpoint%5D=30.404314%2C59.960867&panorama%5Bdirection%5D=136.465344%2C0&panorama%5Bfull%5D=true
+The open shelter uses OSM way 1067792743. Courtyard holes and shared facade
+ownership are retained; asphalt and paving are joined at millimetre precision.
+
+Volkswagen Golf VIII (Kirill, white, 2022):
+Source: Volkswagen Golf VIII 2019, by Nieve5677 (@niev)
+https://sketchfab.com/3d-models/volkswagen-golf-viii-2019-11697aea3cca4922a02d8aa182014ad8
+License: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Changes: normalized to metres, white paint and glass/rubber/light materials restored, wheels articulated, small hidden details simplified, Meshopt compressed. Source model depicts the pre-facelift Golf VIII generation introduced in 2019; the owner's exact 2022 trim is not established.
+
+Porsche Cayman (Nikita, red, 2006):
+Source: Porsche Cayman 987, by Mona x Supercars (@Car2022)
+https://sketchfab.com/3d-models/porsche-cayman-987-961a463221c0465daa697a49641de691
+License: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Changes: normalized to metres, red paint and revised materials, four wheels split from material meshes with separate steering and brake-caliper attachments, small hidden details simplified, Meshopt compressed. Source file is named Cayman S; Nikita's exact engine and trim are not established.
+
+
+Changan UNI-V (dark grey, 2023):
+Source: Changan Uni-v, by MattDoesBlender
+https://sketchfab.com/3d-models/changan-uni-v-b79fd15aeb454b49bc428030ed6afc44
+Author profile: https://sketchfab.com/MattDoesBlender
+License: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Changes: normalized to 4.680 m length and approximately 2.750 m wheelbase with longitudinal axle/arch calibration; dark grey clearcoat, glazing, lights, cabin and trim materials rebuilt; four wheel pivots and fixed brake calipers; covered duplicate hood panels removed from the front clip and main shell to prevent z-fighting; static geometry batched by material; detail-preserving simplification and Meshopt compression. The source is an approximate visual model, not factory CAD.
+
+After Rain environment and derivative assets
+
+Poly Haven, CC0 1.0, https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+Industrial Sunset 02 (Pure Sky) — Sergej Majboroda, sky edits by Jarod Guest
+https://polyhaven.com/a/industrial_sunset_02_puresky
+Modern Evening Street — Grzegorz Wronkowski
+https://polyhaven.com/a/modern_evening_street
+Asphalt 02 — Rob Tuytel (diffuse, OpenGL normal and roughness maps)
+https://polyhaven.com/a/asphalt_02
+
+../rain/golf.glb, cayman.glb, univ.glb and passat.opt.glb are reduced-detail
+versions of the Golf, Cayman, UNI-V and Passat assets credited above.
+The same CC BY 4.0 attribution, source links and licenses apply. Processing
+used glTF Transform and Meshopt to weld, simplify, quantize and compress.
+These older levels of detail are retained for comparison.
+acer.glb is an original Blender-generated maple.
+
+Blender vehicle rebuilds, December 2026
+
+Each file below and its namesake reduced mesh in ../rain/ are adaptations
+of the respective CC BY 4.0 models above. The original authors, source URLs
+and license apply to both levels. https://creativecommons.org/licenses/by/4.0/
+The added detail is an artistic approximation of production cars.
+- swift-zc33s.glb (DisneyCars): refined panels, door and hood seams, new wheel
+  assemblies and calipers, cabin trim, grille, light housings and exhausts.
+  Visual and dimensional reference, not included as a texture:
+  https://www.globalsuzuki.com/globalnews/2017/0913.html
+  https://www.globalsuzuki.com/automobile/lineup/swiftsport/img/slide/key_img03.jpg
+- jimny-jb74.glb (ShreyanshChaurasia_12): revised proportions and axles,
+  arch liners and extensions, indicators, lamps, hinges and door gaps.
+- passat-gt.glb (Merc_TV): continuous tyre profiles with tread grooves,
+  independent calipers, wheel trim and emitters following the lenses.
+- golf-gt.glb (Nieve5677) and cayman-gt.glb (Mona x Supercars): revised
+  projectors, rear light inserts, reflectors and wheel hardware.
+- univ-gt.glb (MattDoesBlender): articulated wheel details and light guides.
+The -gt suffix identifies a build, not a trim level. Adaptations were made
+using Blender, glTF Transform and Meshopt. Materials and animated lights
+are shared with the simplified distant copies in Three.js. The Swift show
+plates and paint clearcoat are applied at runtime.
+
+../RGBELoader.js — Three.js r170, MIT (see ../three.LICENSE.txt)
+https://github.com/mrdoob/three.js/blob/r170/examples/jsm/loaders/RGBELoader.js
+Manrope and Barlow Condensed ExtraBold Italic — SIL Open Font License 1.1.
+See ../rain/Manrope-OFL.txt and ../rain/Barlow-OFL.txt.
+https://fonts.google.com/specimen/Manrope
+https://fonts.google.com/specimen/Barlow+Condensed
+
+Sverdlovskaya Embankment and Piskaryovsky junction, 2026-12-14.
+© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright
+Adapted coordinates in ../polustrovo.js are available under ODbL 1.0.
+Rebuild with tooling/polustrovo.py from the official API map extract
+https://api.openstreetmap.org/api/0.6/map.json?bbox=30.393,59.955,30.409,59.966
+Lane widths, street furniture, turning zones, distant skyline and pleasure boat
+are artistic approximations for free driving.

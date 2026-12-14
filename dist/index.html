@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0f17">
+  <meta name="description" content="Авточатик паркинг. БЦ Бенуа в Санкт-Петербурге, парковка у моря, Suzuki Swift Sport, Jimny Sierra, Volkswagen Passat CC, Triumph Street Triple 765 RS, Volkswagen Golf VIII, Porsche Cayman и Changan UNI-V.">
+  <title>Авточатик паркинг</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23233429'/%3E%3Cpath d='m16 43 12-22h8L24 43zm18 0 12-22h5L39 43z' fill='%23d9ee83'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css?v=slide3">
+  <link rel="stylesheet" href="./net/club.css?v=room3">
+  <link rel="stylesheet" href="./races.css?v=poly1">
+  <link rel="stylesheet" href="./daily.css?v=room3">
+  <link rel="stylesheet" href="./net/meet.css?v=meet1">
+  <script type="importmap">{"imports":{"three":"./assets/three.module.js"}}</script>
+</head>
+<body>
+  <main id="app">
+    <div id="world" aria-label="Интерактивный 3D-мир с машинами Авточатика: Swift, Jimny, Passat CC, Triumph, Golf VIII, Cayman и UNI-V" tabindex="0"></div>
+    <div class="shade"></div>
+    <div id="impact-edge" aria-hidden="true" hidden></div>
+    <header>
+      <a class="brand" href="./" aria-label="Авточатик паркинг"><b aria-hidden="true"></b><span>Авточатик<small>ПАРКИНГ</small></span></a>
+      <nav aria-label="Камера">
+        <button data-view-button="detail" id="camera-reset">Гараж</button>
+        <button data-view-button="lineup" id="lineup">Вся парковка</button>
+        <button data-view-button="aerial" id="aerial" title="Вид сверху · V">С высоты</button>
+        <button id="race-open" title="Ночные гонки · G"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3h16v12H4" /><path fill="currentColor" stroke="none" d="M4 3h4v4H4zm8 0h4v4h-4zM8 7h4v4H8zm8 0h4v4h-4zM4 11h4v4H4zm8 0h4v4h-4z"/></svg>Гонки</button>
+      </nav>
+      <section class="actions">
+        <label><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><select id="place" aria-label="Локация"><option value="benois">Бенуа</option><option value="ferrum">Феррум</option><option value="coast">Приморская</option></select></label>
+        <button id="time-toggle"><span id="time-icon"></span><span id="time-label"></span></button>
+        <button id="photo-toggle" aria-label="Фоторежим" title="Фоторежим · P"><svg viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+        <button id="drive-audio" aria-label="Звук двигателя" aria-pressed="false" title="Звук двигателя · M"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 9 6 6m-6 0 6-6"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+        <button id="help-toggle" aria-label="Управление">?</button>
+      </section>
+    </header>
+    <aside id="garage">
+      <div class="spec">
+        <div class="kicker"><i></i><span id="marque"></span></div>
+        <h1 id="car-name"></h1>
+        <p><span id="car-year"></span><span id="engine-data"></span></p>
+        <div class="driver"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg><span id="driver"></span></div>
+      </div>
+      <div class="garage-actions">
+        <button id="enter-car" class="primary-button"></button>
+        <a id="garage-mode" href="?online=0" hidden>Играть одному</a>
+        <button id="club-button" hidden aria-haspopup="dialog"></button>
+      </div>
+      <span id="proximity-hint" hidden></span>
+    </aside>
+    <footer><div class="participants" aria-label="Выбрать машину"><button class="participant selected" data-person="0" aria-pressed="true"><img alt="">leatherVlad</button><button class="participant" data-person="1" aria-pressed="false"><img alt="">Сергей</button><button class="participant" data-person="2" aria-pressed="false"><img alt="">Глеб</button><button class="participant" data-person="3" aria-pressed="false"><img alt="">765 RS</button><button class="participant" data-person="4" aria-pressed="false"><img alt="">Кирилл</button><button class="participant" data-person="5" aria-pressed="false"><img alt="">Никита</button><button class="participant" data-person="6" aria-pressed="false"><img alt="">UNI-V</button></div><div class="hints"><span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 5v5"/></svg>Вращать камеру</span><span id="control-hint"></span><button id="reset-world" title="Вернуть все машины на парковку">↺ &nbsp; Сбросить</button></div></footer>
+    <div class="map-card"><span id="map-title"></span><span id="map-direction" hidden></span><canvas id="minimap" width="300" height="200"></canvas></div>
+    <section class="mode-pill" aria-label="Приборы">
+      <div class="dash-top"><span id="mode-label"></span><button id="layout" disabled></button></div>
+      <div class="dash-row"><span id="speed"><span id="speed-value">0</span> <small>км/ч</small></span><b id="gear" aria-label="Передача">1</b></div>
+      <div class="tach"><div id="rpm-bar"></div></div>
+    </section>
+    <div id="drift-meter" hidden><span>Занос</span><b id="drift-angle"></b><i></i></div>
+    <div id="touch-controls" class="touch-controls" aria-label="Сенсорное управление">
+      <div id="joystick" class="joystick"><div id="joystick-knob"></div></div>
+      <div class="touch-pedals">
+        <button id="touch-slide" class="touch-brake" aria-label="Ручник">РУЧНИК</button>
+        <button id="touch-brake" class="touch-brake" aria-label="Тормоз" title="Экстренное торможение">ТОРМОЗ</button>
+      </div>
+    </div>
+
+    <div id="club-shortcuts">
+      <button id="scores-open" hidden aria-haspopup="dialog">Лидеры</button>
+      <button id="daily-open" hidden title="Задания · J"><span>✓</span> Задания <kbd>J</kbd></button>
+    </div>
+    <div id="meet-buttons" hidden>
+      <button id="meet-open" aria-haspopup="dialog">Игроки · <span id="meet-count"></span> / Гонка <kbd>G</kbd></button>
+      <button id="meet-invite" hidden></button>
+      <button id="meet-pin" title="Снять метку" hidden><span>↑</span><b></b> ×</button>
+    </div>
+    <dialog id="meet-panel" aria-labelledby="meet-heading">
+      <button id="meet-close" class="dialog-close" aria-label="Закрыть">×</button>
+      <span class="race-eyebrow">Бенуа / Онлайн</span>
+      <h2 id="meet-heading">Игроки на карте</h2>
+      <div class="meet-columns">
+        <div><canvas id="meet-map" width="720" height="520"></canvas>
+          <small>Зелёное кольцо — твоя машина. Нажми на ник, чтобы следить за игроком.</small></div>
+        <div class="meet-side">
+          <strong>Совместная гонка</strong>
+          <div id="meet-create">
+            <select id="meet-track" aria-label="Трасса"></select>
+            <button id="meet-create-btn">Позвать всех</button>
+          </div>
+          <div id="meet-current" hidden>
+            <b id="meet-title"></b><small id="meet-names"></small>
+            <button id="meet-join">Присоединиться</button>
+            <button id="meet-start">Начать заезд</button>
+            <button id="meet-leave">Отменить сбор</button>
+          </div>
+          <small>2–6 водителей · Сбор на 90 секунд. В свободной езде машины сталкиваются. В гонке на время общий старт без контакта.</small>
+          <strong>Кого найти</strong>
+          <div id="meet-list"></div>
+          <small id="meet-empty">Пока ты один. Коллеги появятся здесь, когда сядут за руль онлайн.</small>
+        </div>
+      </div>
+    </dialog>
+    <div id="heat-ranks" hidden></div>
+    <div id="task-hud" hidden role="status"></div>
+    <section id="race-hud" hidden>
+      <div class="race-timing"><strong id="race-place"></strong><div><b id="race-stage"></b><span id="race-time"></span></div></div>
+      <div class="race-guide"><span id="race-arrow"></span><b id="race-distance"></b><small id="race-gate"></small></div>
+      <div class="race-tools"><button id="race-back" title="К последней отметке · R">↺ На трассу</button><button id="race-pause" aria-label="Пауза" title="Пауза · Esc">Ⅱ</button></div>
+      <button id="race-boost" aria-label="Нитро" title="Удерживай Shift вместе с газом"><span>НИТРО <kbd>Shift</kbd></span><i></i></button>
+      <div id="ghost-target" hidden><span>Призрак</span><b></b><time></time></div>
+      <div id="race-split" hidden></div>
+      <div id="race-count" aria-live="polite"></div>
+      <div class="race-line"><i></i></div>
+    </section>
+    <dialog id="race-dialog" aria-label="Ночные гонки">
+      <button class="race-close" id="race-close" aria-label="Закрыть">×</button>
+      <div class="race-eyebrow" id="race-tag"></div>
+      <h2 id="race-heading"></h2>
+      <div id="race-content"></div>
+      <div class="race-actions" id="race-actions"></div>
+    </dialog>
+    <dialog id="club-panel" aria-labelledby="club-heading">
+      <button type="button" class="dialog-close" id="club-close" aria-label="Закрыть">×</button>
+      <div class="kicker"><i></i>Бенуа / Онлайн</div>
+      <h2 id="club-heading">Закрытая парковка</h2>
+      <p id="club-caption"></p>
+      <form id="club-entry">
+        <input id="club-link" autocomplete="off" type="text" aria-label="Ссылка в комнату" placeholder="Ссылка от организатора">
+        <label for="club-name" class="nickname-label">Ник водителя</label>
+        <input id="club-name" autocomplete="nickname" minlength="2" maxlength="18" required aria-label="Ник водителя" placeholder="От 2 до 18 символов">
+        <button class="primary-button" id="club-join" type="submit">Войти в комнату <span>↗</span></button>
+      </form>
+      <section id="club-manage" hidden>
+        <button class="primary-button" id="room-create">Общая ссылка для коллег</button>
+        <p id="room-status"></p>
+        <button id="room-close" hidden>Отключить общую ссылку</button>
+        <button class="primary-button" id="club-create">Личная ссылка <span>＋</span></button>
+        <div id="club-output" hidden>
+          <input readonly id="club-url" aria-label="Ссылка для коллеги">
+          <button id="club-copy">Копировать</button>
+        </div>
+        <p id="club-local">Локальный сервер. Ссылки работают только на этом компьютере.</p>
+        <div id="club-list"></div>
+      </section>
+      <p role="alert" id="club-error"></p>
+      <a id="club-solo" href="?online=0">Играть одному</a>
+    </dialog>
+    <dialog id="help-dialog">
+      <button id="help-close" class="dialog-close icon-button" aria-label="Закрыть">×</button>
+      <span class="eyebrow">АВТОЧАТИК</span><h2>Управление</h2>
+      <div class="help-row"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / стрелки</span><span>Летать в обзоре / ездить за рулём</span></div>
+      <div class="help-row"><span><kbd>E</kbd></span><span>За руль / к свободному полёту</span></div>
+      <div class="help-row"><span><kbd>W</kbd> / <kbd>S</kbd></span><span>Газ / плавное торможение. Удерживай S ещё полсекунды для заднего хода</span></div>
+      <div class="help-row"><span><kbd>X</kbd></span><span>Ручник. На 50–70 км/ч поверни, на миг зажми X и отпусти. Лови занос рулём в другую сторону. На Triumph это задний тормоз.</span></div>
+      <div class="help-row"><span><kbd>G</kbd> / <kbd>R</kbd> / <kbd>Esc</kbd></span><span>Гонки / на трассу / пауза</span></div>
+      <div class="help-row"><span><kbd>G</kbd> за рулём онлайн</span><span>Игроки, метка на карте и общая гонка</span></div>
+      <div class="help-row"><span><kbd>J</kbd></span><span>Задания и прогресс в гараже. Для зачёта войди по приглашению.</span></div>
+      <div class="help-row"><span><kbd>H</kbd></span><span>Jimny на месте · задний 2H / полный 4H</span></div>
+      <div class="help-row"><span><kbd>M</kbd></span><span>Включить или выключить звук двигателя</span></div>
+      <div class="help-row"><span><kbd>Shift</kbd></span><span>Ускорить полёт камеры</span></div>
+      <div class="help-row"><span><kbd>Space</kbd> / <kbd>C</kbd></span><span>Вверх / вниз в обзоре. За рулём пробел включает экстренное торможение</span></div>
+      <div class="help-row"><span>Мышь / один палец</span><span>Вращать камеру; правая кнопка — сдвигать</span></div>
+      <div class="help-row"><span>Колесо / два пальца</span><span>Приближать</span></div>
+      <div class="help-row"><span><kbd>P</kbd></span><span>Фоторежим</span></div>
+      <p class="help-note">Нажми на имя владельца, чтобы рассмотреть машину вблизи. Клавиша V переключает вид сверху и общий план. Кнопка «За руль» или E сразу включает управление выбранной машиной. В режиме обзора камера свободно летает: WASD движется по направлению взгляда, Space и C меняют высоту, мышь вращает её. Столкновения и привязка к машине в обзоре отключены. На телефоне используй джойстик. Имена показаны над машинами; фоторежим скрывает подписи.</p>
+      <p class="model-credit">Локация «Бенуа» — игровая реконструкция здания и территории: парковки, проезды, парк и спортплощадки. Контуры зданий и дорог основаны на данных <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors, ODbL</a>. Озеленение и разметка упрощены; фасады дополнены объёмными рамами, витражами, входными навесами и кровельным оборудованием. Корпуса «Феррум I» и «Феррум II» стоят на своих OSM-контурах и имеют разную этажность и ломаные кортеновые фасады по <a href="https://teorema.info/business-centers/108/ferrum" target="_blank" rel="noreferrer">фотографиям владельца</a>. Внутренний двор Феррума II сохранён открытым. Остановка у Феррума I уточнена по панораме Яндекс Карт 2026 года. Разметка и фонари уточнены по воздушному туру. Гостевые машины расставлены для игры. Референсы: <a href="https://teoremaspb.ru/" target="_blank" rel="noreferrer">фотографии владельца</a> , <a href="https://yandex.ru/maps/org/benua/1090697752/panorama/" target="_blank" rel="noreferrer">панорамы Яндекс Карт</a> и <a href="https://360space.ru/catalog/360-biznes-park-polustrovo/fullscreen/" target="_blank" rel="noreferrer">панорама «Полюстрово»</a>. Фасад нарисован заново; это не готовая модель здания и не фотограмметрия.</p>
+      <p class="model-credit">3D-модель Swift ZC33S от <a href="https://sketchfab.com/3d-models/2020-suzuki-swift-sport-zc33s-00a05ca44b4345acbc0540e1e9517db9" target="_blank" rel="noreferrer">DisneyCars</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Исходник 2020 года, масштаб и материалы адаптированы. Модель Jimny 2018 от <a href="https://sketchfab.com/3d-models/2018-suzuki-jimny-unrefined-version-ee7a2a2d6a104fffadd3110044af2389" target="_blank" rel="noreferrer">ShreyanshChaurasia_12</a>, CC BY 4.0. Убрана сетка, изменены цвет, масштаб и крепления колёс; колёсная база приведена к 2250 мм без растяжения шин.</p>
+      <p class="model-credit">Модель <a href="https://sketchfab.com/3d-models/volkswagen-passat-facelift-cc-2008-2016-0c91dd904d43473bb60f68be0137b0ca" target="_blank" rel="noreferrer">Volkswagen Passat facelift CC</a> от Merc_TV (szymonpasterczyk), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Собран кузов, сохранена детализация панелей и фар, уточнены пропорции и колёса R18, добавлены тормозные диски, доработаны белый лак, тёмный салон, стёкла и фонари. Комплектация машины Глеба пока представлена приблизительно.</p>
+      <p class="model-credit">Triumph Street Triple 765 RS 2023–2026 — оригинальная игровая модель по <a href="https://triumph-mediakits.com/en/news-articles/the-new-2023-street-triple-765-range-race-powered-naked-sports-perfection.html" target="_blank" rel="noreferrer">официальным видам поколения MY23</a>. Воссозданы угловатый бак, оптика, рама и подрамник; масштаб, база 1399 мм и размеры шин сверены со спецификацией. Руль и колёса имеют отдельные крепления. Скрытые детали и материалы упрощены; это не заводская CAD-модель.</p>
+      <p class="model-credit">Golf Кирилла — <a href="https://sketchfab.com/3d-models/volkswagen-golf-viii-2019-11697aea3cca4922a02d8aa182014ad8" target="_blank" rel="noreferrer">Volkswagen Golf VIII 2019</a> от Nieve5677; исходник того же поколения до рестайлинга, адаптирован под белый Golf 2022 года. Cayman Никиты — <a href="https://sketchfab.com/3d-models/porsche-cayman-987-961a463221c0465daa697a49641de691" target="_blank" rel="noreferrer">Porsche Cayman 987</a> от Mona x Supercars, адаптирован под красный Cayman 2006 года. Обе модели — <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Изменены масштаб и материалы, колёса подготовлены для движения, файлы оптимизированы. Двигатели и комплектации машин Кирилла и Никиты не уточнены.</p>
+      <p class="model-credit">Changan UNI-V 2023 — <a href="https://sketchfab.com/3d-models/changan-uni-v-b79fd15aeb454b49bc428030ed6afc44" target="_blank" rel="noreferrer">модель MattDoesBlender</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Длина приведена к 4680 мм, колёсная база — к 2750 мм. Добавлены тёмно-серый лак, дымчатые стёкла, светотехника и PBR-материалы; колёса и суппорты разделены, неподвижные детали объединены по материалам, файл сжат Meshopt.</p>
+      <p class="model-credit"><a href="./assets/models/ATTRIBUTION.txt" target="_blank">Авторы и источники</a> · <a href="./assets/benois-layout.json" download="benois-layout.json">Геоданные территории (ODbL)</a> · <a href="./assets/polustrovo.js" download="polustrovo.js">Набережная и Пискарёвский (ODbL)</a></p>
+      <button id="help-start" class="primary-button">Поехали ↗</button>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <button id="photo-exit" class="photo-exit quiet-button" hidden>Вернуть интерфейс <kbd>P</kbd></button>
+    <div id="loading" class="loading"><span class="loading-wheel"></span><strong>Собираем парковку</strong><span>Авточатик  /  Санкт-Петербург</span></div>
+    <div id="error" class="error" hidden><h1>Миру нужен WebGL</h1><p id="error-message">Включи аппаратное ускорение в браузере и обнови страницу.</p><button class="primary-button" onclick="location.reload()">Попробовать ещё раз</button></div>
+  </main>
+  <script type="module" src="./world.js?v=slide3"></script>
+</body>
+</html>

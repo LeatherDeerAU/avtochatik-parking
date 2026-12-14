@@ -1,0 +1,22 @@
+# Keep source archives and intermediate assets local.
+model-sources/*
+!model-sources/*/
+model-sources/*/*
+!model-sources/*/*.py
+!model-sources/*/*.mjs
+!model-sources/passat/package.json
+!model-sources/passat/package-lock.json
+outputs/
+.openai/
+.site-artifacts/
+.DS_Store
+__pycache__/
+node_modules/
+server/data/
+*.sqlite*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.webloc

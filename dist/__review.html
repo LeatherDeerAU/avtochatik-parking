@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Model and campus review</title>
+<style>body{margin:0;font:13px system-ui;background:#ddd}canvas{display:block}nav{position:fixed;top:12px;left:12px;display:flex;gap:6px}button{border:1px solid #aaa;background:white;border-radius:5px;padding:8px}output{position:fixed;bottom:12px;left:12px;background:#ffffffe0;padding:8px;white-space:pre;font-variant-numeric:tabular-nums}</style>
+<script type="importmap">{"imports":{"three":"./assets/three.module.js"}}</script>
+<nav><button>SIDE</button><button>FRONT</button><button>REAR</button><button>TOP</button><button>3/4</button><button>CLAY</button><button>GRAZING</button><button>MOTION</button></nav><output id="stats">Loading</output>
+<script type="module">
+import * as THREE from 'three';
+import {loadSwift,loadJimny,loadPassat,loadTriumph,loadGolf,loadCayman,loadUniv} from './imported-cars.js?v=20261214f';
+import {buildBenois} from './benois.js?v=20261113';
+const scene=new THREE.Scene();scene.background=new THREE.Color('#e7e7e7');
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.body.append(renderer.domElement);
+const hemi=new THREE.HemisphereLight('#ffffff','#9e9e9e',2);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#ffffff',2.4);sun.position.set(4,6,5);scene.add(sun);
+const camera=new THREE.OrthographicCamera(-1,1,1,-1,.05,2000);
+const mode=new URLSearchParams(location.search).get('model')||'triumph';
+const center=new THREE.Vector3(0,.57,0);let span=1.32,model,campus;
+const cache=new Map();function material(c,r=.7,m=0){const k=[c,r,m].join();if(!cache.has(k))cache.set(k,new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}));return cache.get(k);}
+function box(g,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof m==='string'?material(m):m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;}
+function cylinder(g,a,b,h,m,x,y,z,s=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,s),typeof m==='string'?material(m):m);o.position.set(x,y,z);g.add(o);return o;}
+function sphere(g,r,m,x,y,z,scale=[1,1,1]){const o=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),typeof m==='string'?material(m):m);o.position.set(x,y,z);o.scale.set(...scale);g.add(o);return o;}
+function sign(g,text,w,h,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#eee';ctx.font='64px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,90);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));o.position.set(x,y,z);g.add(o);return o;}
+if(['benois','ferrum','stop','courts'].includes(mode)){
+ campus=buildBenois({box,cylinder,sphere,sign,material,asphaltTexture:()=>{const c=document.createElement('canvas');c.width=c.height=2;const ctx=c.getContext('2d');ctx.fillStyle='#999';ctx.fillRect(0,0,2,2);return new THREE.CanvasTexture(c);}});scene.add(campus.group);
+ if(mode==='courts'){center.set(35.4,1.5,-47);span=30;}else if(mode==='stop'){center.set(109,2,-105);span=23;}else{const p=campus.buildingPlans.find(p=>mode==='ferrum'?p.osmId==='14421385':p.osmId==='7360389');const points=p.outer.slice(0,-1);center.set(points.reduce((s,p)=>s+p[0],0)/points.length,p.height*.35,points.reduce((s,p)=>s+p[1],0)/points.length);span=mode==='ferrum'?65:80;}
+}else{
+ model=await ({swift:loadSwift,jimny:loadJimny,passat:loadPassat,triumph:loadTriumph,golf:loadGolf,cayman:loadCayman,univ:loadUniv}[mode])();scene.add(model.group);
+ if(mode!=='triumph'){const bounds=new THREE.Box3().setFromObject(model.group);center.copy(bounds.getCenter(new THREE.Vector3()));span=bounds.getSize(new THREE.Vector3()).z*.66;}
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),material('#c5c5c5',1));floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
+}
+const selectedPart=new URLSearchParams(location.search).get('part');if(selectedPart&&model)model.group.traverse(o=>{if(o.isMesh)o.visible=o.name.includes(selectedPart);});
+function view(name){camera.up.set(0,1,0);const offset=name==='SIDE'?[5,0,0]:name==='FRONT'?[0,0,5]:name==='REAR'?[-4,2.1,-5]:name==='TOP'?[0,5,0]:[4,2.1,5];if(name==='TOP')camera.up.set(0,0,-1);camera.position.copy(center).add(new THREE.Vector3(...offset).multiplyScalar(span*2));camera.lookAt(center);camera.left=-span*innerWidth/innerHeight;camera.right=-camera.left;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();}
+let motion=false,clay=false,grazing=false;const matte=new THREE.MeshStandardMaterial({color:'#bcbcbc',roughness:.9});
+for(const button of document.querySelectorAll('button'))button.onclick=()=>{const t=button.textContent;if(t==='CLAY'){clay=!clay;scene.overrideMaterial=clay?matte:null;}else if(t==='MOTION')motion=!motion;else if(t==='GRAZING'){grazing=!grazing;sun.position.set(5,grazing?.45:6,4);hemi.intensity=grazing?.7:2;}else view(t);};
+view('3/4');let last=performance.now(),frames=0,fps=0,acc=0;const start=last;
+function animate(now){requestAnimationFrame(animate);const dt=(now-last)/1000;last=now;acc+=dt;frames++;if(acc>1){fps=frames/acc;acc=0;frames=0;}
+ if(motion&&model){const steering=Math.sin((now-start)/800)*.47;if(model.setSteering)model.setSteering(steering);else for(const w of model.wheels)if(w.front)w.pivot.rotation.y=steering;for(const w of model.wheels)w.spin.rotation.x+=dt*7;}
+ renderer.render(scene,camera);document.querySelector('#stats').textContent=mode+' · '+renderer.info.render.triangles.toLocaleString()+' triangles · '+renderer.info.render.calls+' calls · '+fps.toFixed(0)+' FPS\n'+(model?JSON.stringify(new THREE.Box3().setFromObject(model.group).getSize(new THREE.Vector3()).toArray().map(v=>+v.toFixed(3)))+' m':'metre frame / OSM footprint / fixed comparison camera');}
+requestAnimationFrame(animate);
+</script></html>

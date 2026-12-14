@@ -1,0 +1,64 @@
+#club-shortcuts{position:absolute;display:flex;gap:8px;top:104px;right:var(--edge)}
+#club-shortcuts button{pointer-events:auto;background:#07131dd9;border:1px solid #c8ff725c;box-shadow:0 4px 16px #0002;border-radius:9px;padding:10px 14px;font-size:13px;font-weight:800}
+#daily-open span{color:#c8ff72;padding-right:4px}
+#daily-open kbd{margin-left:8px;color:#c8ff72}
+.driving #club-shortcuts,.photo #club-shortcuts{display:none}
+#race-dialog.daily{width:min(920px,95vw);padding:clamp(18px,3vw,34px);max-height:92vh;background:radial-gradient(ellipse at 98% -30%,#234941,transparent 58%),#0a111bf9}
+.daily #race-tag,.daily-task b,.daily-earned,.daily-row.mine,.daily-summary strong{color:#c8ff72}
+.daily #race-heading{font-size:clamp(30px,4vw,47px);margin-bottom:14px}
+.daily-layout{display:grid;grid-template-columns:1.75fr 1fr;gap:18px}
+.daily-list{display:grid;gap:6px;min-width:0}
+.daily-summary,.daily-task{display:flex;align-items:center;gap:12px}
+.daily-summary{margin-bottom:16px;font-size:12px;color:#cbd6dd;flex-wrap:wrap}
+.daily-summary strong{font:800 22px Barlow}
+.daily-task,.daily-top{background:#ffffff08;border:1px solid #f1f8ff1c;border-radius:10px;padding:12px}
+.daily-task{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px}
+.daily-task b{background:#c8ff7214;border-radius:7px;line-height:38px;text-align:center;font:800 23px/38px Barlow}
+.daily-task strong,.daily-top>strong{font-size:14px;font-weight:800}
+.daily-panel small{display:block;color:#b1bfce;font-size:11px;line-height:1.45;margin-top:3px}
+.daily-task button{border:1px solid #ffffff25;background:#ffffff0b;border-radius:6px;font-size:11px;padding:9px 10px;min-width:76px;font-weight:800}
+.daily-task button:hover{color:#0b1720;background:#c8ff72}
+.daily-task.complete{background:#b3ff7408;border-color:#c8ff7244}
+.daily-task.complete button{background:none;color:#c8ff72;border:none;cursor:default}
+.daily-task select{width:100%;margin-top:5px;padding:5px 8px;font-size:11px;color:#8ceff5;border:1px solid #8ceff534;border-radius:5px;appearance:auto}
+.daily-top{min-width:0;padding:16px;max-height:400px;overflow:auto}
+.daily-top>strong{font-size:17px}
+.daily-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;padding:10px 0;border-bottom:1px solid #ffffff16;font-size:12px;align-items:center}
+.daily-row b{overflow-wrap:anywhere}
+.daily-row>:last-child{text-align:right}
+.daily-row.head{margin-top:7px;color:#a8b8c5;font-size:11px}
+.daily-row strong{font:800 21px Barlow}
+.daily-earned{font-size:14px;padding:8px 0}
+#task-hud{position:absolute;top:157px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#cbff80;padding:10px 16px;font-size:13px;font-weight:800;background:#091621ec;border-radius:8px;border:1px solid #c8ff7255}
+@media(max-width:760px),(max-aspect-ratio:7/6){
+ #club-shortcuts{top:103px} #club-shortcuts button{padding:7px 10px;font-size:11px}
+ #daily-open kbd{display:none}
+ .daily-layout{grid-template-columns:1fr;gap:12px}
+ .daily-task{padding:9px;gap:7px;grid-template-columns:30px minmax(0,1fr) auto}
+ .daily-task strong{font-size:12px}
+ .daily-task button{padding:8px 5px;min-width:62px;font-size:10px}
+ .daily-panel small{font-size:10px}
+ .daily-summary{font-size:10px;gap:6px}
+ #task-hud{top:116px;font-size:11px}
+}
+@media(max-height:570px){#club-shortcuts{top:58px}#task-hud{top:56px;font-size:10px}}
+
+.badge{padding:10px 12px}
+.badge b{color:#92a1af;background:#ffffff08}
+.badge.earned b,.review-score,#race-content .review .verdict{color:#ffe28d}
+.badge.equipped{border-color:#c8ff7285;background:#c8ff7210}
+.badge.equipped b{color:#c8ff72}
+.review{max-height:none;background:linear-gradient(150deg,#36505450,#15203060);align-self:start;padding:20px}
+.review>strong{display:block;font:800 22px/1.1 Barlow,Manrope,sans-serif;margin:8px 0}
+.review>small:first-child{color:#c8ff72;font-weight:800;letter-spacing:.13em}
+.review-score{font:800 52px/1.3 Barlow;margin:12px 0 3px;border-top:1px solid #ffffff20}
+.review>b,.review-toggle{font-size:13px}
+#race-content .review .verdict{font-weight:800;margin:20px 0 0}
+.review-toggle{color:#c8ff72;padding:10px 0}
+@media(max-width:760px){.review{grid-row:1}.review-score{font-size:32px}.badge{padding:8px}}
+
+
+.task-period{display:flex;gap:4px;padding:4px;margin:12px 0;background:#0003;border-radius:9px}
+.task-period button{flex:1;padding:8px 4px;color:#b1bfce;font-size:11px;font-weight:800;border-radius:6px;white-space:nowrap}
+.task-period button[aria-pressed=true]{color:#c8ff72;background:#c8ff721a}
+.daily-list{align-content:start}

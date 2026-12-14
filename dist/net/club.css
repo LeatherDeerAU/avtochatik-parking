@@ -1,0 +1,39 @@
+#club-panel {width:min(420px,92vw);background:linear-gradient(145deg,#222b36,#0c121a 70%);box-shadow:0 24px 80px #0009;padding:30px}
+#club-panel::backdrop {background:#080e1794;backdrop-filter:blur(5px)}
+#club-panel h2 {margin:20px 0 8px;line-height:1.04;font-size:31px;letter-spacing:-.04em}
+#club-panel .kicker {letter-spacing:.16em;font-size:11px;min-height:25px}
+#club-panel p {color:#bac5d2;font-size:13px;margin:12px 0 18px;line-height:1.55}
+#club-panel input {background:#090f17b0;color:white;border:1px solid #ffffff3b;border-radius:8px;font:inherit;width:100%;padding:14px;margin-bottom:10px;min-width:0}
+#club-panel input:focus {outline:1px solid var(--yellow)}
+#club-panel .primary-button {width:100%;justify-content:space-between}
+#club-panel #club-error {color:#ffac88}
+#club-panel #club-error:empty {display:none}
+#club-solo:not([hidden]) {display:block;text-align:center;margin-top:18px;text-decoration:none;color:#c4cbd4;font-size:13px}
+#club-output:not([hidden]), #club-list div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#club-output {margin-top:14px;color:var(--yellow);font-size:12px}
+#club-output input {margin:0;padding:10px}
+#club-list {max-height:27vh;overflow-y:auto;font-size:12px;color:#c4cedc}
+#club-list div {border-top:1px solid var(--line);padding:12px 0}
+#club-list span {overflow-wrap:anywhere}
+#club-list button {color:#ffb598}
+#club-button {margin-top:10px;max-width:230px;padding:8px 11px;background:#0b141fd9;border:1px solid #ffffff30;border-radius:8px;font-size:12px;overflow-wrap:anywhere}
+#club-button::before {content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#a6afbd;margin-right:8px}
+#club-button.joined::before {background:#c1fc75;box-shadow:0 0 9px #bcfa7677}
+@media(max-width:760px),(max-aspect-ratio:7/6){
+  #club-button {max-width:33vw;font-size:10px}
+  .garage-actions {display:flex;flex-direction:column;align-items:flex-end}
+  .driving #club-button {display:none}
+}
+#club-button {pointer-events:auto}
+#garage-mode {pointer-events:auto;display:inline-block;margin-top:12px;padding:8px 13px;color:#fff;text-decoration:none;background:#0b141fd9;border:1px solid #ffffff36;border-radius:8px;font-size:13px;font-weight:700}
+#garage-mode:hover {color:var(--yellow)}
+.driving #garage-mode {display:none}
+#club-entry .nickname-label {display:block;min-height:0;margin:4px 0 7px;font-size:12px}
+#club-entry .nickname-label:after {content:none}
+@media(max-width:760px),(max-aspect-ratio:7/6){
+ #garage-mode {margin-top:7px;padding:6px 10px;font-size:11px}
+ #enter-car {padding:0 10px;white-space:nowrap}
+}
+#room-close {color:#ffb598;font-size:13px;margin-bottom:16px}
+#club-manage {max-height:58vh;overflow:auto}
+#club-create {background:#283443;color:white}
