@@ -106,10 +106,10 @@ try{
   await p.waitForTimeout(165);await p.keyboard.up('KeyW');await p.keyboard.down('Space');
   await visible(p,'#trip-hud.finished');await p.keyboard.up('Space');
   assert((await shot(p,'parking')).finished);
-  await click(p,'#trip-hud');await click(p,'#trip-index');
-  assert.equal(await p.locator('#trip-list [data-trip]').count(),22);
+  await click(p,'#arrival-map');await click(p,'#trip-index');
+  assert.equal(await p.locator('#trip-list [data-trip]').count(),23);
   await click(p,'[data-filter=left]');
-  assert.equal(await p.locator('#trip-list [data-trip]').count(),21);
+  assert.equal(await p.locator('#trip-list [data-trip]').count(),22);
   await shot(p,'journal');
   await click(p,'[data-trip=large]');await click(p,'#trip-go');
   await wait(p,()=>document.querySelector('#place').value==='north'&&!document.querySelector('#journey').open);
@@ -151,6 +151,7 @@ try{
   await jimny.waitForTimeout(950);await shot(jimny,'pull');await shot(mini,'rope');
   for(const win of [mini,jimny])await visible(win,'#trip-hud.finished');
   await jimny.keyboard.up('KeyL');await jimny.keyboard.up('Space');
+  for(const win of [mini,jimny])await press(win,'Escape');
   if(await jimny.locator('#winch-reel').isVisible())await press(jimny,'KeyF');
   for(const [i,win] of [mini,jimny].entries()){
     assert((await shot(win,'finish-'+i)).finished);

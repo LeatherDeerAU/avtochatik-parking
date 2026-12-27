@@ -175,11 +175,13 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
       }
       content.append(recap);
     }
+    if(!next&&!ranked)return;
     const button=document.createElement('button');
     button.dataset.tripNext=next?.key||'';
-    button.textContent=next?'Дальше · '+next.title:'Все маршруты';
-    button.onclick=()=>{exit();guide.open(next?.key)};
-    if(guide.key&&next){actions.prepend(button);button.focus({preventScroll:true})}
+    button.textContent=next?'Следующая миссия →':'Карта миссий';
+    button.title=next?.title||'';
+    button.onclick=()=>{exit();next?guide.start(next):guide.open(id)};
+    if(next&&!ranked){actions.prepend(button);button.focus({preventScroll:true})}
     else actions.append(button);
   }
   function trialResult(result){
@@ -312,7 +314,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
       r.preview?'Финиш':win?'Победа!':'Второе место',
       '<div class="race-results"><span>Время<b>'+clockText(r.time)+'</b></span><span>Дистанция<b>'+
       Math.round(t.total)+' м</b></span><span>Рекорд<b>'+(isFinite(recordTime)?clockText(recordTime):'—')+'</b></span></div><p>'+text+'</p>',
-      [[r.preview?'За руль':'Повторить',()=>start(false)],['Другой маршрут',()=>{exit();selected=(selected+1)%courses.length;menu();}],['В гараж',exit]]);
+      [[r.preview?'За руль':'Повторить',()=>start(false)],['Карта миссий',()=>{exit();guide.open(t.id)}],['В гараж',exit]]);
     if(!r.preview)wrapUp(t.id,r.time,r.clean);
   }
   function dismiss(){
@@ -449,14 +451,13 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
   window.addEventListener('blur',()=>held=false);
 
   $('scores-open').onclick=board;
-  $('race-open').onclick=menu;
   $('race-close').onclick=dismiss;
   dialog.oncancel=e=>{e.preventDefault();dismiss();};
   $('race-pause').onclick=pause;
   $('race-back').onclick=recover;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   return {
-    daily,
+    daily,menu,
     collision(){if(r)r.clean=false},
     practice(id){
       if(r)return false;
@@ -474,7 +475,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     key(e){
       if(mode)return true;
 
-      if(e.code==='KeyG' && !r){menu();return true;}
+      if(e.code==='KeyG' && !r){guide.open();return true;}
       if(!r)return false;
       if(e.code==='Escape'){e.preventDefault();pause();return true;}
       if(e.code==='KeyR'){recover();return true;}

@@ -95,11 +95,11 @@ function soundingMap(ground){
 
 export async function landscape(weather,ground){
   const loader=new T.TextureLoader();
-  const [pine,duff,sand,clay,gravel,mud]=await Promise.all(
+  const [pine,duff,sand,clay,gravel,mud,stone,stoneN]=await Promise.all(
     ['pine_bark_Diffuse','forest_ground_04_Diffuse','gravelly_sand_Diffuse',
-      'brown_mud_02_Diffuse','gravelly_sand_nor_gl','brown_mud_02_nor_gl'].map(async name=>{
-      const tex=name==='brown_mud_02_Diffuse'?await soilTexture():await loader.loadAsync(asset('forest/'+name+'.jpg'));
-      if(!name.endsWith('gl'))tex.colorSpace=T.SRGBColorSpace;
+      'brown_mud_02_Diffuse','gravelly_sand_nor_gl','brown_mud_02_nor_gl','outcrop','outcrop-n'].map(async name=>{
+      const tex=name==='brown_mud_02_Diffuse'?await soilTexture():await loader.loadAsync(asset((name.startsWith('outcrop')?'surface/':'forest/')+name+'.jpg'));
+      if(!name.endsWith('gl')&&!name.endsWith('-n'))tex.colorSpace=T.SRGBColorSpace;
       tex.wrapS=tex.wrapT=T.RepeatWrapping;
       tex.anisotropy=4;
       return tex;
@@ -127,7 +127,7 @@ export async function landscape(weather,ground){
   const shadows=trailShadows();
   soil.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,shadows.uniforms,{cutMap:{value:deformation},duff:{value:duff},sand:{value:sand},clay:{value:clay},
-      gravel:{value:gravel},mud:{value:mud},tarmac:{value:weather.albedo},car,wet});
+      rockFace:{value:stone},rockNormal:{value:stoneN},gravel:{value:gravel},mud:{value:mud},tarmac:{value:weather.albedo},car,wet});
     shader.vertexShader=trackHeight+`
       attribute vec4 surface;
       attribute vec4 tracks;
@@ -141,7 +141,7 @@ export async function landscape(weather,ground){
       varying vec4 mixSoil;
       varying vec4 pathData;
       varying vec3 here;
-      uniform sampler2D duff,sand,clay,gravel,mud,tarmac;
+      uniform sampler2D duff,sand,clay,gravel,mud,tarmac,rockFace,rockNormal;
       uniform float wet;
       uniform vec3 car;
     `+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -150,7 +150,8 @@ export async function landscape(weather,ground){
       vec3 forest=texture2D(duff,uv1*.87).rgb;
       vec3 sandy=texture2D(sand,uv0).rgb;
       vec3 earth=texture2D(clay,uv1).rgb;
-      float grain=texture2D(duff,uv0*.17).r;
+      vec2 broad=texture2D(duff,uv0*.17).rg;
+      float grain=broad.r;
       float coast=mixSoil.y;
       float track=clamp(mixSoil.x+2.55*(grain-.10)*mixSoil.x*(1.-mixSoil.x),0.,1.);
       float groove=abs(pathData.x-.71-.06*sin(here.x*.63+here.z*.27));
@@ -171,28 +172,35 @@ export async function landscape(weather,ground){
       bed*=1.-lane*.16;
       // Fractured, lichen-stained granite follows the tyre contact field.
       // Avoid sampling an extra layer of detail on the rest of the map.
-      vec2 bevel=vec2(0.);
+      vec2 bevel=vec2(0.),graniteSlope=vec2(0.);
+      float stone=0.;
       if(pathData.z>.005){
-        float stone=smoothstep(.04,.77,pathData.z*(.86+grain));
-        // Irregular strata, with each transverse crack staggered at the
-        // bedding plane. Soil gathers in the crevices and polished edges
-        // catch grazing light as the camera passes over a step.
-        vec2 fault=mat2(.92,.39,-.39,.92)*here.xz;
-        fault+=sin(fault.yx*1.7)*.053+sin(fault.yx*6.8+fault)*.024+vec2(forest.r,earth.r)*.13;
-        float layer=fault.y*.82+.056*sin(fault.x*2.1);
-        float seam=fault.x*.42+fract(sin(floor(layer)*31.2)*24.1)+.02*cos(layer*3.);
-        vec2 frac=fract(vec2(seam,layer))-.5;
-        vec2 line=.5-abs(frac);
-        float fissure=smoothstep(.002,.017+.024*grain,min(line.x*1.8,line.y));
-        float shadeRock=fract(sin(dot(floor(vec2(seam,layer)),vec2(11.19,7.73)))*57.81);
-        vec3 granite=mix(sandy*vec3(.31,.292,.268),forest.bgr,.18)*(.68+.46*shadeRock);
+        // Keep colour and grain continuous across bedding planes. Only the
+        // narrow cracks use a periodic distance field, fading at grazing angles.
+        mat2 turn=mat2(.92,.39,-.39,.92);
+        vec2 fault=turn*here.xz;
+        vec2 uvRock=fault*.58+broad*.08;
+        fault+=sin(fault.yx*1.7)*.069+sin(fault.yx*6.8+fault)*.021+vec2(forest.r,earth.r)*.088;
+        float layer=fault.y*.69+.082*sin(fault.x*1.7);
+        float seam=fault.x*.44+.23*sin(layer*2.7)+.14*layer;
+        vec2 planes=vec2(seam,layer),frac=fract(planes)-.5;
+        vec2 line=(.5-abs(frac))*vec2(1.6,1.);
+        vec2 aa=min(vec2(.08),fwidth(planes));
+        vec2 crack=1.-smoothstep(vec2(.001),vec2(.014+.018*grain)+aa,line);
+        crack*=1.-smoothstep(vec2(.012),vec2(.075),aa);
+        crack.x*=smoothstep(.15,.83,.48+.41*sin(fault.y*2.3)+grain*.63);
+        float shadeRock=.5+.24*sin(fault.x*1.43+layer)+.22*cos(layer*2.5-seam);
+        vec3 granite=texture2D(rockFace,uvRock).rgb;
+        granite=mix(granite,texture2D(rockFace,uv1*1.11).rgb,.29);
+        granite*=vec3(.62,.65,.68)*(.79+.32*shadeRock);
         vec3 lichen=mix(vec3(.067,.086,.041),vec3(.186,.155,.078),shadeRock);
-        float stain=smoothstep(.17,.29,grain+.65*forest.g)*(.38+.4*moss)*(1.-.73*lane);
+        float stain=smoothstep(.15,.34,grain+.65*forest.g)*(.34+.36*moss)*(1.-.73*lane);
         vec3 mineral=mix(granite,lichen,stain);
-        float exposed=smoothstep(.13,.41,grain+.16*shadeRock+.45*forest.g+.09*(1.-lane));
-        stone*=.24+.76*exposed;
-        bed=mix(bed,mix(earth*vec3(.39,.27,.189),mineral,fissure),stone);
-        bevel=mat2(.92,-.39,.39,.92)*(sign(frac)*(1.-smoothstep(vec2(.002),vec2(.031),line)))*stone*.24;
+        stone=smoothstep(.02,.84,pathData.z*(.85+grain)+.27*(forest.g-.09));
+        float fissure=max(crack.x,crack.y);
+        bed=mix(bed,mix(mineral,earth*vec3(.39,.27,.189),.59*fissure),stone);
+        bevel=transpose(turn)*(sign(frac)*crack)*stone*.15;
+        graniteSlope=transpose(turn)*(texture2D(rockNormal,uvRock).rg-.5);
         puddle*=1.-stone;w=mix(w,wet*(.21+.53*lane+.19*shadeRock),stone);
       }
       bed=mix(bed,earth*vec3(.52,.38,.28),pathData.w*(.55+.28*wet));
@@ -222,7 +230,8 @@ export async function landscape(weather,ground){
       float roughnessFactor=mix(.95,.54,w);
       roughnessFactor=mix(roughnessFactor,.093,puddle);
     `).replace('#include <normal_fragment_maps>',`
-      vec2 slope=mix(texture2D(gravel,uv0).rg,texture2D(mud,uv1).rg,mudWeight)-.5+bevel;
+      vec2 slope=mix(texture2D(gravel,uv0).rg,texture2D(mud,uv1).rg,mudWeight)-.5;
+      slope=mix(slope,graniteSlope*.88,stone)+bevel;
       vec3 micro=mat3(viewMatrix)*vec3(slope.x,0.,-slope.y);
       normal=normalize(normal+micro*(1.-.87*puddle)*.92);
       normal=normalize(mix(normal,mat3(viewMatrix)*vec3(0.,1.,0.),puddle*.79));
@@ -459,6 +468,12 @@ export function nursery(pine,gravel,focus,clock={value:0},arrival={value:0}){
     pos.setXYZ(i,pos.getX(i)*r,pos.getY(i)*r,pos.getZ(i)*r);
   }
   stone.computeVertexNormals();
+  const normals=stone.attributes.normal,face=new T.Vector3(),radial=new T.Vector3();
+  for(let i=0;i<pos.count;i++){
+    radial.fromBufferAttribute(pos,i).normalize();
+    face.fromBufferAttribute(normals,i).lerp(radial,.46).normalize();
+    normals.setXYZ(i,face.x,face.y,face.z);
+  }
   const close=understory(focus,clock);
   const batches={...close,bark:[bark,barkMat,true],crowns:[canopy,crownMat,true],stone:[stone,stoneMat,true],
     shrub:[plane,shrubMat,true],pebble:[chip,pebbleMat,false],grass:[plane,grassMat,false]};

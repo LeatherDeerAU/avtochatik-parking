@@ -43,6 +43,8 @@ export const versions=Object.freeze({
   "surface/brown-mud.ktx2": "ba341058e69f9a7f9995",
   "surface/jimny-jb74-orm.ktx2": "7f78e3ab0bdf7725a106",
   "surface/jimny-jb74-orm.png": "75f94dbe7eec3e5fb97d",
+  "surface/outcrop-n.jpg": "6a415d098f2ae73d690f",
+  "surface/outcrop.jpg": "44c4a422a4b5812d147e",
   "surface/paint-normal.ktx2": "72abe70f8375fcf82ccd",
   "surface/paint-normal.png": "31d0afbd4a75da0bc02b",
   "surface/pajero-h58a-orm.ktx2": "2dcd443d2a3bf3dd80c2",

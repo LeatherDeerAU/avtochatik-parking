@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./daily.css?v=room3">
   <link rel="stylesheet" href="./net/meet.css?v=meet2">
   <link rel="stylesheet" href="./offroad/trail.css">
-  <link rel="stylesheet" href="./journey.css">
+  <link rel="stylesheet" href="./journey.css?v=missions1">
   <link rel="stylesheet" href="./drive.css">
   <script type="importmap">{"imports":{"three":"./assets/three.module.js"}}</script>
 </head>
@@ -28,10 +28,10 @@
         <button data-view-button="detail" id="camera-reset">Гараж</button>
         <button data-view-button="lineup" id="lineup">Вся парковка</button>
         <button data-view-button="aerial" id="aerial" title="Вид сверху · V">С высоты</button>
-        <button id="race-open" title="Ночные гонки · G"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3h16v12H4" /><path fill="currentColor" stroke="none" d="M4 3h4v4H4zm8 0h4v4h-4zM8 7h4v4H8zm8 0h4v4h-4zM4 11h4v4H4zm8 0h4v4h-4z"/></svg>Гонки</button>
       </nav>
       <section class="actions" id="drive-tools">
         <label><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><select id="place" aria-label="Локация"><option value="benois">Бенуа</option><option value="ferrum">Феррум</option><option value="feodosiyskaya">Феодосийская</option><option value="garden">Сад «Нева»</option><option value="shapki">Шапки · 4×4</option><option value="north">Карьер 1 · 4×4</option><option value="coast">Приморская</option></select></label>
+        <button id="trail-enter" title="Свободная езда в Шапках">Шапки 4×4</button>
         <button id="time-toggle"><span id="time-icon"></span><span id="time-label"></span></button>
         <button id="photo-toggle" aria-label="Фоторежим" title="Фоторежим · P"><svg viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
         <button id="drive-audio" aria-label="Звук двигателя" aria-pressed="false" title="Звук двигателя · M"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 9 6 6m-6 0 6-6"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -45,13 +45,17 @@
       <div class="spec">
         <div class="kicker"><i></i><span id="marque"></span></div>
         <h1 id="car-name"></h1>
+        <div id="character"></div>
         <p><span id="car-year"></span><span id="engine-data"></span></p>
         <div class="driver"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg><span id="driver"></span></div>
+        <div class="play-car">
+          <button id="rev"><svg viewBox="0 0 24 24"><path d="M3 19a10 10 0 1 1 18 0H3ZM12 15l5-7M6 13h1m1-5 1 1m3-3v1"/></svg><span>Газануть</span></button>
+          <button id="blink" title="Моргнуть фарами"><svg viewBox="0 0 24 24"><path d="M11 5q11 0 11 7t-11 7Q8 12 11 5ZM2 9l5-2M2 14l5-2M2 19l5-2"/></svg>Моргнуть</button>
+        </div>
       </div>
       <div class="garage-actions">
         <button id="enter-car" class="primary-button"></button>
         <a id="garage-mode" href="?online=0" hidden>Играть одному</a>
-        <button id="trail-enter"><b>4×4</b> <span>Шапки · Jimny</span></button>
         <button id="club-button" hidden aria-haspopup="dialog"></button>
       </div>
       <span id="proximity-hint" hidden></span>
@@ -124,58 +128,54 @@
       </div>
     </div>
 
+    <aside id="launchpad">
+      <div class="solo-head">Соло-кампании <span>Быстрый старт</span></div>
+      <div id="branches"></div>
+      <div id="launch-actions"></div>
+    </aside>
     <div id="club-shortcuts">
       <button id="scores-open" hidden aria-haspopup="dialog">Лидеры</button>
-      <button id="daily-open" aria-haspopup="dialog" title="Маршруты и задания · J">
+      <button id="daily-open" aria-haspopup="dialog" title="Все миссии и карта · J">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.75"/><circle cx="19" cy="6" r="2.75"/><path d="M8 18h10a3 3 0 0 0 0-6H6a3 3 0 0 1 0-6h10"/></svg>
-        <span>Маршруты<small id="trip-entry">С чего начать</small></span><kbd>J</kbd>
+        <span>Все миссии и карта<small id="trip-entry">С чего начать</small></span><kbd>J</kbd>
       </button>
     </div>
-    <button id="trip-access" title="Маршруты и задания · J" aria-haspopup="dialog">Маршруты <kbd>J</kbd></button>
-    <button id="trip-hud" hidden aria-haspopup="dialog" title="Открыть маршруты · J">
+    <button id="trip-access" title="Все миссии и карта · J" aria-haspopup="dialog">Миссии <kbd>J</kbd></button>
+    <button id="trip-hud" hidden aria-haspopup="dialog" title="Все миссии и карта · J">
       <span id="trip-turn" aria-hidden="true">↑</span>
       <span><b id="trip-status"></b><small id="trip-tip"></small></span>
-      <span class="trip-reopen" aria-hidden="true"><kbd>J</kbd><span>Маршруты</span></span>
+      <span class="trip-reopen" aria-hidden="true"><kbd>J</kbd><span>Миссии</span></span>
       <i><span id="trip-fill"></span></i>
     </button>
+    <button id="nearby" hidden></button>
+    <dialog id="arrival" aria-labelledby="arrival-title">
+      <small id="arrival-progress"></small><h2 id="arrival-title"></h2>
+      <p id="arrival-result"></p>
+      <div id="arrival-destination"></div><button id="arrival-next" class="primary-button">Следующая миссия →</button>
+      <button id="arrival-replay">Повторить</button><button id="arrival-map">Карта миссий</button>
+    </dialog>
     <dialog id="journey" aria-labelledby="trip-title">
-      <div class="trip-top">
-        <div><small id="trip-store">ПУТЕВОДИТЕЛЬ</small><h2 id="trip-title">Маршруты</h2></div>
-        <button class="trip-score" id="trip-index" aria-pressed="false" aria-controls="trip-tabs trip-list"><b id="trip-done"></b><small id="trip-switch">Все поездки →</small></button>
-        <button id="trip-close" aria-label="Закрыть маршруты">×</button>
-      </div>
-      <div id="trip-tabs" role="group" aria-label="Раздел маршрутов"></div>
-      <div class="trip-body">
-        <section class="trip-catalog" aria-label="Доступные поездки">
-          <div id="trip-list"></div>
-          <div id="trip-catalog-nav" hidden><button id="trip-prev" type="button">↑ Выше</button><button id="trip-more" type="button">Дальше ↓</button></div>
-        </section>
-        <section id="trip-details" aria-labelledby="trip-name">
-          <div class="trip-text" id="trip-text">
-            <div class="trip-scene">
-              <img id="trip-picture" alt="">
-              <a id="trip-map" href="./route-map.html" target="_blank" rel="noopener" hidden>Схема дорог ↗</a>
-              <div><small id="trip-type"></small><h3 id="trip-name"></h3><span id="trip-start"></span></div>
-            </div>
-            <div id="trip-facts"></div>
-            <p id="trip-goal"></p>
-            <ol id="trip-steps"></ol>
-            <div id="trip-share" hidden>
-              <button id="trip-copy">Скопировать ссылку для напарника</button>
+      <div class="hub-top"><h2 id="trip-title">Миссии и карта</h2>
+        <button id="trip-index"><span id="trip-switch">Журнал</span> <b id="trip-done"></b></button>
+        <button id="trip-close" aria-label="Закрыть">×</button></div>
+      <div id="trip-tabs" role="group" aria-label="Разделы"></div>
+      <div id="hub-content">
+        <section class="trip-catalog" aria-label="Миссии"><div id="trip-list"></div></section>
+        <aside id="trip-details">
+          <div id="atlas"></div>
+          <div class="trip-text"><small id="trip-start"></small><h3 id="trip-name"></h3>
+            <p id="trip-goal"></p><div id="trip-share" hidden>
+              <button id="trip-copy">Скопировать ссылку напарнику</button>
               <span id="trip-link-note" role="status"></span>
             </div>
           </div>
-          <div class="trip-actions">
-            <div id="trip-vehicle"><img id="trip-thumb" alt=""><b id="trip-model"></b></div>
-            <button id="trip-read" type="button" aria-controls="trip-text" hidden></button>
-            <button id="trip-go" class="primary-button"></button>
-          </div>
-        </section>
+          <button id="trip-go" class="primary-button">Поехали →</button>
+        </aside>
       </div>
-      <div class="trip-foot">
-        <button id="trip-free">Свободная езда</button>
+      <div class="hub-foot">
+        <button id="trip-garage">← В гараж</button><button id="trip-free">Свободная езда</button>
         <span id="trip-message" role="status"></span>
-        <button id="trip-garage">В гараж</button>
+        <button id="club-tasks">Задания клуба</button><button id="trial-menu">Дуэли и лидеры</button>
       </div>
     </dialog>
     <div id="meet-buttons" hidden>
@@ -257,13 +257,13 @@
     <dialog id="help-dialog">
       <button id="help-close" class="dialog-close icon-button" aria-label="Закрыть">×</button>
       <span class="eyebrow">АВТОЧАТИК</span><h2>Управление</h2>
-      <div class="help-row"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / стрелки</span><span>Летать в обзоре / ездить за рулём</span></div>
+      <div class="help-row"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / стрелки</span><span>В гараже ← и → меняют машину. WASD управляет камерой или машиной.</span></div>
       <div class="help-row"><span><kbd>E</kbd></span><span>За руль / к свободному полёту</span></div>
       <div class="help-row"><span><kbd>W</kbd> / <kbd>S</kbd></span><span>Газ / плавное торможение. Удерживай S ещё полсекунды для заднего хода</span></div>
       <div class="help-row"><span><kbd>X</kbd></span><span>Ручник. На 50–70 км/ч поверни, на миг зажми X и отпусти. Лови занос рулём в другую сторону. На Triumph это задний тормоз.</span></div>
-      <div class="help-row"><span><kbd>G</kbd> / <kbd>R</kbd> / <kbd>Esc</kbd></span><span>Гонки / на трассу / пауза</span></div>
+      <div class="help-row"><span><kbd>G</kbd> / <kbd>R</kbd> / <kbd>Esc</kbd></span><span>Миссии / на трассу / пауза</span></div>
       <div class="help-row"><span><kbd>G</kbd> за рулём</span><span>В Шапках открывает карту и выбор машины. В городе онлайн открывает список игроков, метки и общую гонку.</span></div>
-      <div class="help-row"><span><kbd>J</kbd></span><span>В «Маршрутах» начни с пяти заданий. «Все поездки» → «Осталось» покажет, что ещё пройти. Прогресс хранится в браузере. Очки SP начисляются в клубе.</span></div>
+      <div class="help-row"><span><kbd>J</kbd></span><span>Две соло-кампании по шесть миссий. Нажми ▶ на карточке или Enter у стартовой рамки. В журнале хранятся личные рекорды. Очки SP начисляются в клубе.</span></div>
       <div class="help-row"><span><kbd>H</kbd></span><span>Jimny и Pajero Mini на месте · задний 2H / полный 4H. В Шапках есть пониженная 4L.</span></div>
       <div class="help-row"><span><kbd>M</kbd></span><span>Включить или выключить звук двигателя</span></div>
       <div class="help-row"><span><kbd>Shift</kbd></span><span>Ускорить полёт камеры</span></div>
@@ -271,7 +271,7 @@
       <div class="help-row"><span>Мышь / один палец</span><span>Вращать камеру; правая кнопка — сдвигать</span></div>
       <div class="help-row"><span>Колесо / два пальца</span><span>Приближать</span></div>
       <div class="help-row"><span><kbd>P</kbd></span><span>Фоторежим</span></div>
-      <p class="help-note">Нажми на имя владельца, чтобы рассмотреть машину вблизи. Клавиша V переключает вид сверху и общий план. Кнопка «За руль» или E сразу включает управление выбранной машиной. В режиме обзора камера свободно летает: WASD движется по направлению взгляда, Space и C меняют высоту, мышь вращает её. Столкновения и привязка к машине в обзоре отключены. На телефоне используй джойстик. Имена показаны над машинами; фоторежим скрывает подписи.</p>
+      <p class="help-note">Нажми на имя владельца, чтобы рассмотреть машину вблизи. Клавиша V переключает вид сверху и общий план. Кнопка «Просто покататься» или E сразу включает управление выбранной машиной. В режиме обзора камера свободно летает: WASD движется по направлению взгляда, Space и C меняют высоту, мышь вращает её. Столкновения и привязка к машине в обзоре отключены. На телефоне используй джойстик. Имена показаны над машинами; фоторежим скрывает подписи.</p>
       <p class="help-note"><a href="./route-map.html" target="_blank" rel="noopener">Открыть карту городских маршрутов в отдельной вкладке ↗</a></p>
       <p class="model-credit">Локация «Бенуа» — игровая реконструкция здания и территории: парковки, проезды, парк и спортплощадки. Контуры зданий и дорог основаны на данных <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors, ODbL</a>. Озеленение и разметка упрощены; фасады дополнены объёмными рамами, витражами, входными навесами и кровельным оборудованием. Корпуса «Феррум I» и «Феррум II» стоят на своих OSM-контурах и имеют разную этажность и ломаные кортеновые фасады по <a href="https://teorema.info/business-centers/108/ferrum" target="_blank" rel="noreferrer">фотографиям владельца</a>. Внутренний двор Феррума II сохранён открытым. Остановка у Феррума I уточнена по панораме Яндекс Карт 2026 года. Разметка и фонари уточнены по воздушному туру. Гостевые машины расставлены для игры. Референсы: <a href="https://teoremaspb.ru/" target="_blank" rel="noreferrer">фотографии владельца</a> , <a href="https://yandex.ru/maps/org/benua/1090697752/panorama/" target="_blank" rel="noreferrer">панорамы Яндекс Карт</a> и <a href="https://360space.ru/catalog/360-biznes-park-polustrovo/fullscreen/" target="_blank" rel="noreferrer">панорама «Полюстрово»</a>. Фасад нарисован заново; это не готовая модель здания и не фотограмметрия.</p>
       <p class="model-credit">3D-модель Swift ZC33S от <a href="https://sketchfab.com/3d-models/2020-suzuki-swift-sport-zc33s-00a05ca44b4345acbc0540e1e9517db9" target="_blank" rel="noreferrer">DisneyCars</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Исходник 2020 года, масштаб и материалы адаптированы. Модель Jimny 2018 от <a href="https://sketchfab.com/3d-models/2018-suzuki-jimny-unrefined-version-ee7a2a2d6a104fffadd3110044af2389" target="_blank" rel="noreferrer">ShreyanshChaurasia_12</a>, CC BY 4.0. Убрана сетка, изменены цвет, масштаб и крепления колёс; колёсная база приведена к 2250 мм без растяжения шин.</p>
@@ -289,6 +289,6 @@
     <div id="loading" class="loading"><span class="loading-wheel"></span><strong>Собираем парковку</strong><span>Авточатик  /  Санкт-Петербург</span></div>
     <div id="error" class="error" hidden><h1>Миру нужен WebGL</h1><p id="error-message">Включи аппаратное ускорение в браузере и обнови страницу.</p><button class="primary-button" onclick="location.reload()">Попробовать ещё раз</button></div>
   </main>
-  <script type="module" src="./world.js?v=shapki2"></script>
+  <script type="module" src="./world.js?v=missions1"></script>
 </body>
 </html>

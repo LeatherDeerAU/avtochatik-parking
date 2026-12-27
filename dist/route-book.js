@@ -70,6 +70,8 @@ export const trips=[
   tour('coastline','shapki','start',0,'По берегу','Шапки · Въезд',2025,'5–8 мин',1),
   tour('grove','shapki','start',1,'Лесная колея','Шапки · Въезд',2352,'6–10 мин',2),
   tour('northern','shapki','start',2,'Северные просеки','Шапки · Въезд',3227,'9–13 мин',3),
+  {...tour('sand','shapki','start',0,'Вдоль косы','Шапки · Южный въезд',238,'1–2 мин',1),
+    vertices:7,cover:'coastline',goal:'Пройди вдоль воды от въезда до поворота к броду.'},
   trail('trophy','Трофи «Шапки»',3,'5–9 мин',1,'Пройди брод, торф и гребень за один выезд. Всего 15 ворот.',
     ['Между этапами следуй по оранжевой линии. В торфе используй якорь впереди и лебёдку.',
      'Смена машины, погоды, перенос и возврат на дорогу сбрасывают попытку.'],1355),
@@ -80,11 +82,32 @@ export const trips=[
 ];
 export const trip=Object.fromEntries(trips.map(t=>[t.key,t]));
 export const chapters=[
-  ['start','С чего начать',['parking','ferrum','ridge','ford','peat']],
-  ['city','Город',['parking','brick','ferrum','benois','neva','garden','metal','garage','standup','deploy']],
-  ['forest','Бездорожье',['ridge','ford','peat','timber','trophy','small','large','shore','coastline','grove','northern']],
-  ['pair','Вместе',['rescue','garage']]
+  ['city','Петербург · Город',['parking','ferrum','brick','benois','neva','garden']],
+  ['forest','Шапки · 4×4',['ridge','ford','timber','peat','sand','trophy']],
+  ['free','Свободные маршруты',['metal','garage','small','large','shore','coastline','grove','northern']],
+  ['pair','Вдвоём / Клуб',['rescue','garage','standup','deploy']]
 ];
+export const campaigns=chapters.slice(0,2);
+export function progress(id,done){
+  const [,title,keys]=chapters.find(c=>c[0]===id);
+  const count=keys.filter(k=>done[k]).length;
+  return {title,count,total:keys.length,next:trip[keys.find(k=>!done[k])]};
+}
+export function followUp(key,done){
+  const group=chapters.find(c=>c[2].includes(key));
+  if(!group)return;
+  const keys=group[2],i=keys.indexOf(key);
+  const next=keys.slice(i+1).concat(keys.slice(0,i)).find(k=>!done[k]);
+  if(next)return trip[next];
+  if(campaigns.includes(group))return progress(group===chapters[0]?'forest':'city',done).next;
+}
+export function medal(t,time){
+  if(!time||t.pair)return '';
+  const targets={parking:9,ferrum:35,brick:14,benois:60,neva:75,garden:105,ridge:16,ford:22,
+    timber:20,peat:28,sand:42,trophy:300,standup:32,deploy:60};
+  const gold=targets[t.key]??parseInt(t.minutes)*60;
+  return time<=gold?'Золото':time<=gold*1.5?'Серебро':'Бронза';
+}
 // This is an alternative way of driving the same 88 points. It does not
 // add a second score, change the normal practice or require a club account.
 export function forChapter(key,chapter,model){
@@ -95,7 +118,7 @@ export function forChapter(key,chapter,model){
     tips:['Выезжайте по очереди. На экране видно, как далеко напарник.',
           'Дождитесь своих на светофоре. На финише оставьте проезд.']};
 }
-export const chapterFor=key=>chapters.find(c=>c[2].includes(key))?.[0]??'start';
+export const chapterFor=key=>chapters.find(c=>c[2].includes(key))?.[0]??'city';
 // Each activity has one stable number here, including the garage loop
 // that can be launched as a convoy or as a solo drive.
 export function journalKeys(completed,filter='all'){

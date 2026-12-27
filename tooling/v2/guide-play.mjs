@@ -23,7 +23,7 @@ try{
   const up=k=>touch?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):p.keyboard.up(k);
   const shot=async label=>{
     if(await p.locator('#journey[open]').isVisible()){
-      await p.evaluate(()=>document.getElementById('trip-picture').decode());
+      await p.evaluate(()=>Promise.all([...document.querySelectorAll('#trip-list img')].map(img=>img.decode())));
       await p.waitForTimeout(330);
     }
     const row=await p.evaluate(()=>{
@@ -93,15 +93,14 @@ try{
     report.push({w,label:'reaction',at,delay:brake-at.now});
     await p.waitForTimeout(490);await shot('brake');
     await finished('parking',3500);await up('Space');
-    if(!touch)await p.keyboard.press('KeyJ');else await tap('#trip-hud');
+    await tap('#arrival-map');
     await shot('after-parking');
     await tap('#trip-index');await shot('index');
-    assert.equal(await p.locator('#trip-list [data-trip]').count(),22);
+    assert.equal(await p.locator('#trip-list [data-trip]').count(),23);
     await tap('[data-filter=left]');await shot('remaining');
-    assert.equal(await p.locator('#trip-list [data-trip]').count(),21);
+    assert.equal(await p.locator('#trip-list [data-trip]').count(),22);
     assert.equal(await p.locator('#trip-list [aria-pressed=true]').getAttribute('data-trip'),'ferrum');
-    await tap('#trip-more');await p.waitForTimeout(125);
-    await tap('#trip-prev');await tap('[data-filter=done]');await shot('completed');
+    await tap('[data-filter=done]');await shot('completed');
     assert.equal(await p.locator('#trip-list [data-trip]').count(),1);
     assert.equal(await p.locator('#trip-go').innerText(),'Повторить');
     await tap('#trip-index');
@@ -116,18 +115,18 @@ try{
     await start('ferrum');
     await p.evaluate(commands=>lab.begin({commands,duration:40e3}),words);
     await p.waitForTimeout(6300);await shot('ferrum');
-    await p.waitForSelector('[data-trip-next=ridge]',{timeout:38000});
+    await p.waitForSelector('[data-trip-next=brick]',{timeout:38000});
     await p.evaluate(()=>lab.active=false);
     const finish=await shot('ferrum-finish');
     assert(finish.runs.ferrum>20);assert(!finish.race.includes('Пауза'));
-    await tap('[data-trip-next=ridge]');
+    await tap('#race-dialog button:text("Карта миссий")');await tap('[data-chapter=forest]');
     await start('ridge');await p.waitForTimeout(860);await shot('ridge');
     await p.keyboard.down('KeyW');await finished('ridge',19000);await p.keyboard.up('KeyW');
-    await tap('#trip-hud');await start('ford');await p.waitForTimeout(760);
+    await tap('#arrival-map');await start('ford');await p.waitForTimeout(760);
     await p.evaluate(commands=>lab.begin({commands,duration:20000}),fordInputs());
     await p.waitForTimeout(6600);await shot('ford');
     await finished('ford',11000);await p.evaluate(()=>lab.active=false);
-    await tap('#trip-hud');await start('peat');await p.waitForTimeout(900);
+    await tap('#arrival-map');await tap('[data-trip=peat] .pick');await start('peat');await p.waitForTimeout(900);
     await p.keyboard.down('KeyW');
     await p.waitForFunction(()=>lab.trail.view.self.z<890&&Math.abs(lab.state.speed)<.16,null,{timeout:18000});
     await p.waitForTimeout(360);await shot('peat-stuck');
@@ -143,12 +142,12 @@ try{
     await p.keyboard.up('KeyL');
     if(await p.evaluate(()=>!!lab.trail.view.self.rope))await p.keyboard.press('KeyF');
     await finished('peat',18000);await p.keyboard.up('KeyW');
-    await tap('#trip-hud');await shot('after-five');
+    await tap('#arrival-map');await shot('after-five');
     if(process.env.FULL==='1'){
       await tap('#trip-index');await tap('[data-filter=left]');
       const current=await p.evaluate(()=>JSON.parse(localStorage.getItem('parking.journeys.1')));
-      assert.equal(await p.locator('#trip-list [data-trip]').count(),22-Object.keys(current).length);
-      assert.equal(await p.locator('#trip-list [aria-pressed=true]').getAttribute('data-trip'),'timber');
+      assert.equal(await p.locator('#trip-list [data-trip]').count(),23-Object.keys(current).length);
+      assert.equal(await p.locator('#trip-list [aria-pressed=true]').getAttribute('data-trip'),'sand');
       await shot('next-after-five');await tap('#trip-index');
       const {finishGuide}=await import('./collection.mjs');
       await finishGuide({p,browser,start,tap,shot,finished,v,out});

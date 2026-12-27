@@ -1,34 +1,31 @@
 import {asset} from './asset-path.js';
 import {carDescriptions} from './vehicles.js?v=drive1';
 import {clockText} from './courses.js?v=poly1';
-import {tasks,parked,limitKmh,holdSeconds,deadlineSeconds} from './net/tasks.js';
-import {trip,trips,chapters,chapterFor,forChapter,nextTrip,archive,journalKeys,sprintGap,otherGoal} from './route-book.js';
+import {parked,limitKmh,holdSeconds,deadlineSeconds} from './net/tasks.js';
+import {trip,trips,chapters,chapterFor,forChapter,archive,journalKeys,sprintGap,otherGoal,campaigns,progress,followUp,medal} from './route-book.js';
 import {checkpoints,bearing,parkingCue} from './directions.js';
+import {atlas} from './mission-map.js';
 
 const $=id=>document.getElementById(id);
-const element=(name,value)=>{
-  const el=document.createElement(name);el.textContent=value;return el;
-};
 const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
 const touch=matchMedia('(pointer:coarse)');
-const touchTips={
-  parking:['Потяни джойстик вверх. На тренировке газ ограничен до 7 км/ч.',
-    'По подсказке «Тормози» зажми «Тормоз». Для заднего хода потяни джойстик вниз.'],
-  ferrum:['После отсчёта потяни джойстик вверх. Следуй за стрелкой и светящимися воротами.',
-    'Замедляйся перед поворотом. Если пропустил ворота, нажми «На трассу».'],
-  peat:['Езжай до пробуксовки. Кнопкой «Цель» выбери «Якорь · впереди» и нажми «Зацепить».',
-    'Отпусти тормоз. Удерживай «Тянуть» и подай газ джойстиком. За ямой нажми «Отцепить».'],
-  timber:['Подтолкни бревно на малом газу. Для подтяжки выбери его кнопкой «Цель» и нажми «Зацепить».',
-    'Удерживай «Тормоз» и «Тянуть». Затем нажми «Отцепить» и двигайся по флагам.'],
-  rescue:['Водитель у первых флагов едет в яму, отпускает педали и нажимает «Позвать».',
-    'Второй ждёт у старта. Нажми «Цель», выбери напарника и нажми «Зацепить». Держи «Тормоз» и «Тянуть».'],
-  benois:['Следуй линии на мини-карте. На прямой можно использовать нитро вместе с газом.',
-    'Соперник не мешает проезду. Оба круга нужны для финиша.'],
-  neva:['Следи за воротами. Сбавляй скорость перед крутыми поворотами.',
-    'Тормози перед дугой, разгоняйся на выходе. После ошибки нажми «На трассу».']
-};
-const tourTips=['Веди машину по жёлтой линии на карте. Стрелка показывает следующую отметку.',
-  'При пробуксовке остановись и выбери 4L на приборной панели. На развилке открой карту.'];
+const type={parking:'Парковка',ferrum:'Спринт',brick:'0–100 км/ч',benois:'2 круга',neva:'Спринт',
+  garden:'Кольцо',ridge:'Камни',ford:'Брод 4×4',peat:'Лебёдка',timber:'Брёвна',sand:'Песок',
+  trophy:'Трофи',rescue:'Спасение',standup:'На время',deploy:'Без контактов'};
+function cover(t){
+  return asset('routes/'+(t.convoy?'convoy':t.cover||t.key)+'.jpg');
+}
+function result(t,value){
+  return !value?'':t.pair?'✓ Пройдено':'✓ '+medal(t,value)+' · '+clockText(value);
+}
+function ribbon(n,total){
+  return '<i class="meter" style="--pct:'+100*n/total+'%"></i>';
+}
+function cup(full){
+  return '<svg class="cup '+(full?'won':'')+'" viewBox="0 0 24 24" aria-label="'+(full?'Кубок получен':'Кубок за 6 миссий')+'"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v6m-5 1h10"/></svg>';
+}
+
+
 const parkingTips={
   brake:['Тормози · Пробел','Тормози · зажми «Тормоз»'],
   align:['Выровняй по рамке или J → «Сначала»','Выровняй по рамке или нажми здесь → «Сначала»'],
@@ -37,185 +34,159 @@ const parkingTips={
   drive:['Держи W · жди «Тормози»','Джойстик вверх · жди «Тормози»'],
   stay:['Остановись на 2 секунды','Остановись на 2 секунды']
 };
-const levels=['','Легко','Средне','Сложно'];
 const quantity=m=>m>=1000?(m/1000).toFixed(2).replace('.',',')+' км':m+' м';
 
-export function journey({state,club,online,clearInput,launch,garage,free,daily,marker,leaveConvoy}){
-  const dialog=$('journey'),list=$('trip-list'),hud=$('trip-hud'),go=$('trip-go');
+export function journey({state,club,online,clearInput,launch,garage,free,daily,duels,marker,leaveConvoy,sites}){
+  const dialog=$('journey'),list=$('trip-list'),hud=$('trip-hud'),go=$('trip-go'),finish=$('arrival');
   const log=archive(()=>localStorage,()=>sessionStorage),done=log.completed;
-  let active,choice,busy=false,nextUpdate=0,sessionTime=0,arrived;
+  let active,choice,busy=false,nextUpdate=0,sessionTime=0,arrived,section,returnTo;
   const count=()=>Object.keys(done).length;
-  const upcoming=()=>nextTrip(done);
+  const upcoming=()=>campaigns.map(([id])=>progress(id,done).next).find(Boolean);
   const filters={all:'Все',left:'Осталось',done:'Пройдено'};
-  const index=$('trip-index'),tabs=$('trip-tabs');
-  let section='start',returnTo;
+  const index=$('trip-index'),tabs=$('trip-tabs'),catalog=list.parentElement;
+  const currentTrip=t=>active?.t.key===t.key&&!!active.t.convoy===!!t.convoy&&!arrived;
   const partnerLink=()=>{
     const url=new URL(location.pathname,location.origin);
     url.search=new URLSearchParams(choice?.convoy?{online:'1',guide:'garage',convoy:'1'}:
       {online:'1',place:'shapki',stop:'peat',car:'jimny',guide:'rescue'});
     return url.href;
   };
+  // Keep the original controls and events for driving, club sign-in and keyboard access.
+  $('launch-actions').append($('daily-open'));
   function summary(){
     log.sync();
-    set('trip-entry',count()?'Пройдено '+count()+' из '+trips.length:'С чего начать');
+    set('trip-entry',count()+' из '+trips.length);
     set('trip-done',count()+' / '+trips.length);
-    set('trip-store',log.scope==='page'?'ДО ПЕРЕЗАГРУЗКИ':log.scope==='tab'?'ДО ЗАКРЫТИЯ ВКЛАДКИ':
-      Object.hasOwn(filters,section)?'В ЭТОМ БРАУЗЕРЕ':'ПУТЕВОДИТЕЛЬ');
-    index.style.setProperty('--progress',count()/trips.length);
-    index.title='Пройдено '+count()+' из '+trips.length+'. '+(log.persistent?'Сохранено в этом браузере.':
-      log.scope==='tab'?'До закрытия вкладки.':'При обновлении страницы прогресс сбросится.');
-    for(const button of tabs.querySelectorAll('[data-filter]')){
-      const key=button.dataset.filter,n=journalKeys(done,key).length;
-      button.textContent=filters[key]+' · '+n;
-      button.disabled=!n;
-    }
+    $('branches').replaceChildren(...campaigns.map(([id,title,keys],i)=>{
+      const {count,next}=progress(id,done),t=next||trip[keys[0]];
+      const box=document.createElement('div');
+      box.className='branch '+id;
+      box.style.backgroundImage='url("'+cover(trip[i?'ford':'neva'])+'")';
+      box.innerHTML='<button data-branch="'+id+'"><strong>'+title+'<b>'+(next?count+'/6':cup(true))+'</b></strong><small>'+
+        (i?'Камни, брод, лебёдка, трофи':'Парковка, спринты, кольца')+'</small>'+ribbon(count,6)+'</button>'+
+        '<button class="quick" data-quick="'+t.key+'"><span>▶</span> '+t.title+'<small>~'+t.minutes+'</small></button>';
+      box.firstChild.onclick=()=>open(t.key,id);
+      box.lastChild.onclick=()=>start(t);
+      return box;
+    }));
   }
-  const currentTrip=t=>active?.t.key===t.key&&!!active.t.convoy===!!t.convoy&&!arrived;
   function display(t){
+    if(busy)return;
     choice=t;
     for(const row of list.children)row.setAttribute('aria-pressed',String(row.dataset.trip===t.key));
-    const old=done[t.key];
-    const current=currentTrip(t);
-    const type=t.convoy?'КОЛОННОЙ':t.pair?'ВДВОЁМ':t.race?'ГОНКА':t.tour!=null||t.street?'ПРОГУЛКА':t.place?'ИСПЫТАНИЕ 4×4':'УПРАЖНЕНИЕ';
-    $('trip-picture').src=asset('routes/'+(t.convoy?'convoy':t.key)+'.jpg');
-    const chart=$('trip-map');
-    chart.hidden=!t.street&&t.key!=='garden';
-    if(!chart.hidden)chart.href='./route-map.html#'+t.key;
-    $('trip-thumb').src=asset('thumb/'+t.model+'.webp');
-    set('trip-type',old?'✓ ПРОЙДЕНО':type);
     set('trip-name',t.title);
-    set('trip-start',t.start);
-    const facts=[t.minutes,t.metres&&quantity(t.metres),t.gates&&('Ворот · '+t.gates),old&&!t.pair&&'Лучшее '+clockText(old),levels[t.level]];
-    $('trip-facts').replaceChildren(...facts.filter(Boolean).map(s=>element('span',s)));
-    const gap=t.key==='standup'&&!old&&sprintGap(done.ferrum);
-    set('trip-goal',gap?t.goal+' Улучши личный результат на '+gap+'.':t.goal);
-    const tips=touch.matches?(touchTips[t.key]??(t.tour!=null?tourTips:t.tips)):t.tips;
-    $('trip-steps').replaceChildren(...tips.map(tip=>element('li',tip)));
-    set('trip-model',carDescriptions[t.model].name);
+    set('trip-start',t.start+' · '+carDescriptions[t.model].name);
+    set('trip-goal',t.goal);
+    $('trip-goal').parentElement.scrollTop=0;
     $('trip-share').hidden=!t.pair&&!t.convoy;
-    if(t.convoy){
-      set('trip-copy','Скопировать маршрут напарнику');
-      set('trip-link-note','Здесь ссылка работает во втором окне этого компьютера.');
-    }else if(t.pair){
-      set('trip-copy','Скопировать ссылку для напарника');
-      set('trip-link-note',online||club.enabled?'Отправь ссылку второму водителю. На локальном сервере она работает только на этом компьютере.':'Старт откроет совместный режим. Понадобится второй водитель.');
-    }
-    const label=current?'Сначала':t.convoy||t.pair?'В онлайн':old?'Повторить':'На старт';
-    set('trip-go',label);
-    set('trip-message',current?'Закрой окно, чтобы продолжить':t.convoy?'Машину можно сменить в гараже':t.pair?'Два водителя в одной комнате':log.scope==='tab'?'Журнал в этой вкладке':log.scope==='page'?'Обновление сбросит прогресс':'Тренировка без клубных SP');
-    textBox.scrollTop=0;detailPage();
-  }
-  // A phone can show the title and start button while the second tip
-  // or partner link is still below the fold. Make that area discoverable.
-  const textBox=$('trip-text'),read=$('trip-read');
-  function detailPage(){
-    if(!dialog.open)return;
-    const max=textBox.scrollHeight-textBox.clientHeight;
-    read.hidden=max<2;
-    if(read.hidden)return;
-    const more=textBox.scrollTop<max-1,pair=!$('trip-share').hidden;
-    set('trip-read',more?pair?'Ссылка ↓':'Советы ↓':'К цели ↑');
-    read.setAttribute('aria-label',more?pair?'Показать ссылку для напарника':'Показать подсказки':'К началу описания');
-  }
-  read.onclick=()=>{
-    textBox.scrollTop=textBox.scrollTop+textBox.clientHeight<textBox.scrollHeight-1?textBox.scrollHeight:0;
-    detailPage();
-  };
-  textBox.addEventListener('scroll',detailPage,{passive:true});
-  const detailSize=new ResizeObserver(detailPage);
-  for(const node of [textBox,$('trip-goal'),$('trip-steps'),$('trip-share')])detailSize.observe(node);
-  function heading(key){
-    section=key;
-    const journal=Object.hasOwn(filters,key);
-    for(const el of tabs.children){
-      el.hidden=journal!==!!el.dataset.filter;
-      el.setAttribute('aria-pressed',String(!el.hidden&&(el.dataset.chapter||el.dataset.filter)===key));
-    }
-    tabs.setAttribute('aria-label',journal?'Показывать поездки':'Раздел маршрутов');
-    index.setAttribute('aria-pressed',String(journal));
-    set('trip-switch',journal?'← К разделам':'Все поездки →');
-    set('trip-title',journal?'Все поездки':'Маршруты');
-    summary();
-  }
-  function select(key,pick){
-    const journal=Object.hasOwn(filters,key);
-    let ids=journal?journalKeys(done,key):chapters.find(c=>c[0]===key)[2];
-    if(!ids.length){key='all';ids=journalKeys(done)}
-    heading(key);
-    catalog.scrollTop=0;nav.hidden=true;
-    const choiceFor=k=>forChapter(k,journal&&active?.t.convoy&&!arrived&&k==='garage'?'pair':key,state.participant);
-    const next=upcoming()?.key;
-    list.replaceChildren(...ids.map((k,i)=>{
-      const t=choiceFor(k),row=document.createElement('button');
-      row.dataset.trip=k;
-      const number=journal?trips.indexOf(trip[k])+1:i+1;
-      const num=element('b',done[k]?'✓':String(number).padStart(2,'0'));
-      if(done[k])num.classList.add('check');
-      const info=document.createElement('span');
-      const caption=currentTrip(t)?'В пути':done[k]?'Пройдено':t.convoy?'Колонной':t.pair?'Вдвоём':journal&&k===next?'Дальше':levels[t.level];
-      info.append(element('strong',t.title),element('small',caption+' · '+t.minutes));
-      row.append(num,info);
-      row.onclick=()=>{if(!busy){display(t);reveal()}};
-      return row;
-    }));
-    display(choiceFor(ids.includes(pick)?pick:ids.find(k=>!done[k])||ids[0]));
-    reveal();
-  }
-  const catalog=list.parentElement,nav=$('trip-catalog-nav');
-  function pageInfo(){
-    if(!dialog.open)return;
-    nav.hidden=list.scrollHeight<=catalog.clientHeight+1;
-    if(nav.hidden)return;
-    const frame=catalog.getBoundingClientRect(),rows=Array.from(list.children);
-    const end=frame.top+catalog.clientHeight-nav.offsetHeight;
-    const before=rows.filter(el=>el.getBoundingClientRect().top<frame.top-1);
-    const after=rows.filter(el=>el.getBoundingClientRect().bottom>end+1);
-    $('trip-prev').hidden=!before.length;$('trip-more').hidden=!after.length;
-    set('trip-more','Ещё '+after.length+' ↓');
-    set('trip-prev','↑ Выше '+before.length);
+    set('trip-link-note','Для совместной поездки нужен второй водитель.');
+    set('trip-go',currentTrip(t)?'Сначала':done[t.key]?'Повторить':'Поехали →');
+    atlas.highlight(t.key);
   }
   function showRow(row){
     if(!row)return;
     const top=row.getBoundingClientRect().top-catalog.getBoundingClientRect().top;
-    const end=top+row.offsetHeight-catalog.clientHeight+nav.offsetHeight;
     if(top<0)catalog.scrollTop+=top;
-    else if(end>0)catalog.scrollTop+=end;
+    else if(top+row.offsetHeight>catalog.clientHeight)catalog.scrollTop+=top+row.offsetHeight-catalog.clientHeight;
   }
-  function reveal(){
-    pageInfo();showRow(list.querySelector('[aria-pressed=true]'));pageInfo();
+  function select(key,pick){
+    if(busy)return;
+    const journal=Object.hasOwn(filters,key);
+    let ids=journal?journalKeys(done,key):chapters.find(c=>c[0]===key)[2];
+    if(!ids.length){key='all';ids=journalKeys(done)}
+    section=key;
+    dialog.dataset.section=key;
+    set('trip-switch',journal?'← Разделы':'Журнал');
+    set('trip-message',log.scope==='browser'?'':log.scope==='tab'?'Прогресс до закрытия вкладки':'Прогресс до перезагрузки');
+    tabs.replaceChildren(...(journal?Object.entries(filters):chapters).map(([k,title])=>{
+      const b=document.createElement('button');
+      b.setAttribute('aria-pressed',String(k===key));
+      if(journal){
+        const n=journalKeys(done,k).length;
+        b.dataset.filter=k;b.disabled=!n;b.textContent=title+' · '+n;
+      }else{
+        b.dataset.chapter=k;b.className=k;b.textContent=title;
+        if(campaigns.some(c=>c[0]===k)){
+          const {count}=progress(k,done);
+          b.innerHTML+=cup(count===6)+'<small>Соло · '+count+' из 6</small>'+ribbon(count,6);
+        }
+      }
+      b.onclick=()=>select(k,choice?.key);
+      return b;
+    }));
+    const rows=ids.map(k=>forChapter(k,key,state.participant));
+    list.replaceChildren(...rows.map((t,i)=>{
+      const row=document.createElement('article');
+      row.dataset.trip=t.key;
+      if(done[t.key])row.className='check';
+      const label=t.convoy?'Колонна':type[t.key]||'Прогулка';
+      row.innerHTML='<button class="pick"><img class="cover" src="'+cover(t)+'" alt="">'+
+        '<small><b>'+String(i+1).padStart(2,'0')+'</b> '+label+'</small><time>~'+t.minutes+'</time>'+
+        '<strong>'+t.title+'</strong></button><div class="card-base"><img src="'+asset('thumb/'+t.model+'.webp')+
+        '" alt="'+carDescriptions[t.model].name+'"><span>'+(currentTrip(t)?'В пути':result(t,done[t.key])||carDescriptions[t.model].name)+'</span>'+
+        '<button class="play" aria-label="Поехали · '+t.title+'">▶</button></div>';
+      const pick=()=>display(t);
+      row.onclick=pick;row.onfocusin=pick;
+      row.onpointerenter=e=>{if(e.pointerType==='mouse')atlas.highlight(t.key)};
+      row.onpointerleave=()=>{if(choice)atlas.highlight(choice.key)};
+      row.querySelector('.play').onclick=e=>{e.stopPropagation();start(t)};
+      return row;
+    }));
+    atlas.draw($('atlas'),rows,sites,k=>{
+      display(rows.find(t=>t.key===k));showRow(list.children[ids.indexOf(k)]);
+    });
+    const wanted=ids.includes(pick)?pick:ids.find(k=>!done[k])||ids[0];
+    display(rows[ids.indexOf(wanted)]);
+    catalog.scrollTop=0;showRow(list.children[ids.indexOf(wanted)]);
   }
-  function page(dir){
-    // Anchor a page on the first clipped row. A fixed overlap can skip
-    // a two-line title on short screens, even after paging back and forth.
-    const top=catalog.getBoundingClientRect().top;
-    const end=top+catalog.clientHeight-nav.offsetHeight;
-    const rows=Array.from(list.children);
-    const row=dir>0?rows.find(r=>r.getBoundingClientRect().bottom>end+1):
-      rows.reverse().find(r=>r.getBoundingClientRect().top<top-1);
-    if(row){
-      const rect=row.getBoundingClientRect();
-      catalog.scrollTop+=dir>0?rect.top-top:rect.bottom-end;
-      pageInfo();
-    }
-  }
-  $('trip-prev').onclick=()=>page(-1);$('trip-more').onclick=()=>page(1);
-  catalog.addEventListener('scroll',pageInfo,{passive:true});
-  // A rotation can change both row heights and the space left by the
-  // detail card. Keep the active row above the sticky navigation.
-  new ResizeObserver(()=>{if(dialog.open)reveal()}).observe(catalog);
   function open(preferred,tab){
     if(state.photo||busy)return;
-    clearInput();summary();
-    const id=preferred||(arrived?arrived.next?.key:active?.t.key)||upcoming()?.key||'parking';
+    finish.close();clearInput();summary();
+    const id=preferred||(arrived?arrived.next?.key:active?.t.key)||(document.body.classList.contains('forest')?(progress('forest',done).next?.key||'ridge'):upcoming()?.key)||'parking';
     if(!dialog.open)dialog.showModal();
     select(tab||(!arrived&&active?.t.convoy&&id==='garage'?'pair':chapterFor(id)),id);
-    go.focus({preventScroll:true});reveal();
+    go.focus({preventScroll:true});
   }
   function close(){
     if(!dialog.open)return;
     dialog.close();clearInput();$('world').focus({preventScroll:true});
   }
+  index.onclick=()=>{
+    if(!Object.hasOwn(filters,section)){
+      returnTo={section,key:choice.key};select('all',choice.key);
+    }else select(returnTo.section,returnTo.key);
+  };
+  $('club-tasks').onclick=()=>perform(async()=>{
+    if(!await garage())return false;
+    close();daily();
+  });
+  $('trial-menu').onclick=()=>perform(async()=>{
+    if(!await garage())return false;
+    close();duels();
+  });
+  function start(t){
+    if(!t||busy)return;
+    finish.close();
+    return perform(()=>launch(t));
+  }
+  function resultLine(key){
+    const id=chapterFor(key),p=progress(id,done);
+    return p.count+'/'+p.total+' · '+p.title+(p.count===p.total&&['city','forest'].includes(id)?' · Кубок получен!':'');
+  }
+  function celebrate(t,seconds,next){
+    set('arrival-progress',resultLine(t.key));
+    set('arrival-title',t.title);
+    set('arrival-destination',next?'Дальше · '+next.title:'');
+    set('arrival-result',t.pair?'Спасение удалось!':clockText(seconds)+' · '+medal(t,seconds)+'   /   Лучшее '+clockText(done[t.key]));
+    $('arrival-next').hidden=!next;
+    $('arrival-next').onclick=()=>start(next);
+    $('arrival-replay').onclick=()=>start(t);
+    $('arrival-map').onclick=()=>open(next?.key||t.key);
+    clearInput();finish.showModal();
+  }
+
   function stop(){
+    finish.close();
     if(active?.bay)marker.clear();
     if(active?.t.convoy)leaveConvoy?.();
     delete document.body.dataset.lesson;
@@ -234,65 +205,11 @@ export function journey({state,club,online,clearInput,launch,garage,free,daily,m
     try{
       const ok=await task();
       if(ok!==false)close();
+      else if(!dialog.open){busy=false;open();set('trip-message','Не удалось открыть старт. Попробуй ещё раз.')}
       else set('trip-message','Не удалось открыть старт. Попробуй ещё раз.');
     }catch(error){
-      console.error(error);set('trip-message','Не удалось открыть старт. Попробуй ещё раз.');
+      console.error(error);if(!dialog.open){busy=false;open()}set('trip-message','Не удалось открыть старт. Попробуй ещё раз.');
     }finally{busy=go.disabled=false}
-  }
-  $('trip-tabs').replaceChildren(...[...chapters,['club','Клуб']].map(([key,title])=>{
-    const button=element('button',title);
-    button.dataset.chapter=key;
-    button.onclick=()=>{
-      if(busy)return;
-      if(key!=='club'){select(key);return}
-      if(!club.id){
-        clubPreview();return;
-      }
-      perform(async()=>{if(!await garage())return false;close();daily()});
-    };
-    return button;
-  }));
-  for(const key of Object.keys(filters)){
-    const el=element('button',filters[key]);el.hidden=true;el.dataset.filter=key;
-    el.onclick=()=>{if(!busy)select(key,choice?.key)};
-    tabs.append(el);
-  }
-  index.onclick=()=>{
-    if(busy)return;
-    if(!Object.hasOwn(filters,section)){
-      returnTo={section,key:choice?.key,task:list.querySelector('[aria-pressed=true]')?.dataset.task};
-      select('all',!arrived&&active?.t.key||upcoming()?.key);
-    }else if(returnTo?.section==='club'){
-      clubPreview();
-      list.querySelector('[data-task="'+returnTo.task+'"]')?.click();reveal();
-    }else select(returnTo?.section||'start',returnTo?.key);
-  };
-  function clubPreview(){
-    heading('club');
-    catalog.scrollTop=0;nav.hidden=true;
-    list.replaceChildren(...tasks.map(t=>{
-      const row=document.createElement('button'),info=document.createElement('span');
-      row.dataset.task=t.id;
-      info.append(element('strong',t.title),element('small','+'+t.sp+' SP · '+(t.cooperative?'Вдвоём':'Клуб')));
-      row.append(element('b','+'+t.sp),info);
-      row.onclick=()=>{
-        if(busy)return;
-        const owner=t.id==='owner';
-        display(owner?trip.ferrum:trip[t.id]);
-        for(const el of list.children)el.setAttribute('aria-pressed',String(el===row));
-        set('trip-type','КЛУБ · +'+t.sp+' SP');
-        set('trip-name',t.title);
-        set('trip-goal',t.detail.replace(/[.]?$/,'.'));
-        if(owner){
-          $('trip-steps').replaceChildren(element('li','Нужен клубный пропуск и запись владельца. Он должен финишировать под своим ником на своей машине.'),
-            element('li','В клубных заданиях выбери запись и нажми «Вызвать». Пока можно потренироваться на спринте.'));
-        }
-        set('trip-message',club.enabled?'Для SP войди по ссылке клуба':'На этом сервере доступна тренировка без SP');
-        set('trip-go',owner?'К спринту':'Тренировка');detailPage();reveal();
-      };
-      return row;
-    }));
-    list.firstElementChild.click();reveal();
   }
   go.onclick=()=>perform(()=>launch(choice));
   $('trip-close').onclick=()=>{if(!busy)close()};
@@ -312,14 +229,19 @@ export function journey({state,club,online,clearInput,launch,garage,free,daily,m
     if(!['ArrowDown','ArrowUp'].includes(e.code))return;
     e.preventDefault();
     const current=list.querySelector('[aria-pressed=true]'),row=e.code==='ArrowUp'?current?.previousElementSibling:current?.nextElementSibling;
-    if(row){row.click();reveal();go.focus({preventScroll:true})}
+    if(row){row.click();showRow(row);go.focus({preventScroll:true})}
   });
-  $('trip-from-map').onclick=()=>{$('trail-panel').close();open(active?.t.key||'ridge','forest')};
+  $('trip-from-map').onclick=()=>{
+    $('trail-panel').close();
+    if(active)open(active.t.key);
+    else if($('place').value==='north')open('small','free');
+    else open(progress('forest',done).next?.key||'ridge','forest');
+  };
   $('trip-access').onclick=$('daily-open').onclick=hud.onclick=()=>open();
   window.addEventListener('storage',e=>{
     if(e.key!=='parking.journeys.1')return;
     summary();
-    if(dialog.open&&!busy&&section!=='club')select(section,choice?.key);
+    if(dialog.open&&!busy)select(section,choice?.key);
   });
   summary();
   function present(title,tip,ratio,turn=0,symbol='↑'){
@@ -334,10 +256,11 @@ export function journey({state,club,online,clearInput,launch,garage,free,daily,m
   function complete(key,seconds){
     record(key,seconds);
     if(active?.t.key!==key||arrived)return;
-    const next=upcoming();
+    const next=followUp(key,done);
     arrived={key,next};hud.classList.add('finished');
     if(active.bay)marker.clear();
-    present(active.t.title+' · готово',next?'Дальше · '+next.title+' →':'Все маршруты пройдены · Выбрать ещё',1,0,'✓');
+    celebrate(active.t,seconds,next);
+    present(active.t.title+' · готово',next?'Дальше · '+next.title+' →':'Карта миссий →',1,0,'✓');
   }
   function raceResult({id,elapsed,clean,ranked}){
     const bonus=id==='ferrum'&&elapsed<=deadlineSeconds&&!done.standup?'standup':
@@ -350,8 +273,9 @@ export function journey({state,club,online,clearInput,launch,garage,free,daily,m
     if(same&&(challenge==='standup'||challenge==='deploy')){
       message=challenge==='standup'?(elapsed<=deadlineSeconds?'Задача выполнена · успел за 35 секунд':'До цели осталось снять '+sprintGap(elapsed)):
         clean?'Оба круга без контактов':'Для задания нужны два круга без контактов и возврата';
-    }else if(!ranked)message=(bonus?'Также выполнено «'+trip[bonus].title+'»':'Маршрут пройден')+' · '+count()+' из '+trips.length;
-    const next=upcoming();
+    }else if(!ranked)message=(bonus?'Также выполнено «'+trip[bonus].title+'»':'Маршрут пройден')+' · '+resultLine(id);
+    if(same&&(challenge==='standup'||challenge==='deploy'))message+=' · '+resultLine(id);
+    const next=followUp(same?challenge:id,done);
     return {message,next,extra:otherGoal(id,done,challenge,next?.key,ranked)};
   }
   // Parking is counted in simulation steps, independent of display FPS.
@@ -448,11 +372,12 @@ export function journey({state,club,online,clearInput,launch,garage,free,daily,m
     else if(!gate&&speed<.2)hint=(touch.matches?'Джойстик вверх':'Дай газ · W')+(section==='ford'?' · между флагами':' · прямо между флагами');
     present(t.title+' · '+gate+' / '+total+(f.between?'':' · '+metres+' м'),hint,gate/total,turn);
   }
-  return {open,close,begin,stop,move,ride,report,raceResult,summary,snapshot,offline,
+  return {open,close,start,begin,stop,move,ride,report,raceResult,summary,snapshot,offline,
     get convoy(){return !!active?.t.convoy},
-    get paused(){return dialog.open},get key(){return active?.t.key},get busy(){return busy},
+    get paused(){return dialog.open||finish.open},get key(){return active?.t.key},get busy(){return busy},
     get touring(){return active?.t.tour!=null},
     get mapTitle(){const r=active?.route;return r?active.t.title+' · '+(arrived?'финиш':r.index+' / '+r.count):''},
-    map(ctx,X,Z,overview,reach){if(!arrived)active?.route?.draw(ctx,X,Z,overview,reach)}
+    map(ctx,X,Z,overview,reach){if(!active)sites.map(ctx,X,Z,overview);
+      if(!arrived)active?.route?.draw(ctx,X,Z,overview,reach)}
   };
 }

@@ -118,7 +118,8 @@ export async function instrument(page,{omit='',previous=false,lot=false}={}){
     }`);
     edit('  updateCamera(delta);','  updateCamera(delta);lab.orient();');
     edit('  const extra=inForest()?', '  lab.graphics();const extra=inForest()?');
-    edit('  renderer.render(scene,camera);','  renderer.render(scene,camera);lab.finishFrame(frameTime,extra);');
+    const draw=body.includes('  else renderer.render(scene,camera);')?'  else renderer.render(scene,camera);':'  renderer.render(scene,camera);';
+    edit(draw,draw+'lab.finishFrame(frameTime,extra);');
     edit('  renderer.compile(scene,camera);','  lab.compileStart=performance.now();renderer.compile(scene,camera);lab.compiled=performance.now();');
     if(omit==='parked'||omit==='garage')edit(')parkedInFog.apply(',omit==='parked'?'&&lab.limit)parkedInFog.apply(':'&&false)parkedInFog.apply(');
     if(omit==='reflection')edit('lab.graphics();const extra=inForest()?','lab.graphics();const extra=true?0:inForest()?');

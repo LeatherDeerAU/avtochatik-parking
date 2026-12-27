@@ -10,11 +10,11 @@ mkdirSync(process.env.TMPDIR,{recursive:true});
 const {chromium}=await import('playwright');
 export const save=(path,x)=>writeFileSync(path,JSON.stringify(x,null,2)+'\n');
 export async function launch({headless=true}={}){
-  return chromium.launch({channel:'chromium',headless,downloadsPath:process.env.TMPDIR,
-    args:['--enable-gpu','--use-angle=metal','--enable-precise-memory-info','--disable-background-networking','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--no-default-browser-check']});
+  return chromium.launch({channel:process.env.GAME_BROWSER||(process.platform==='win32'?'msedge':'chromium'),headless,downloadsPath:process.env.TMPDIR,
+    args:['--enable-gpu',...(process.platform==='darwin'?['--use-angle=metal']:[]),'--enable-precise-memory-info','--disable-background-networking','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--no-default-browser-check']});
 }
 export const routes={benois:'place=benois',feodo:'place=feodosiyskaya',peat:'place=shapki&stop=peat&car=pajero',ford:'place=shapki&stop=ford&car=pajero',ridge:'place=shapki&stop=ridge&car=jimny',trophy:'place=shapki&stop=trophy&car=pajero',jimny:'place=shapki&stop=peat&car=jimny'};
-export const ports={A:4360,B:4361,C:4363,P:4361,delay:4362};
+export const ports={A:4360,B:Number(process.env.GAME_PORT||4361),C:4363,P:4361,delay:4362};
 export const viewport={width:1280,height:720};
 export const target=(key,route,online=0)=>'http://127.0.0.1:'+ports[key]+'/?online='+online+'&'+(routes[route]||route);
 export async function context(browser,opts={}){

@@ -1,3 +1,6 @@
+import {jimnyDetail} from './jimny-detail.js';
+import {missionSites} from './mission-sites.js';
+import {showroom} from './showroom.js';
 import {prepareFinishes,finishMaps} from './finish.js';
 import {meet,radar} from './net/meet.js?v=meet1';
 import {journey} from './journey.js';
@@ -453,6 +456,7 @@ function provision(i){
     if(i===0)swiftLED=swiftDetails(car);
     addCarLabel(car,carDescriptions[i].badge||carDescriptions[i].owner,carDescriptions[i].color);
     await Promise.all([vehicleLevels([car]),finishMaps(car)]);
+    if(i===1)car.updateDetails=jimnyDetail(scene,car);
     // Never stage an unfinished model. A failed transfer can be retried
     // while continuing to drive the current car in the previous scene.
     car.group.visible=false;
@@ -522,7 +526,7 @@ function notify(message) {
 
 function selectedCar() { return cars[state.participant]; }
 
-let view='detail',move=null,showcase=-1;
+let overhead=false,view='detail',move=null,showcase=-1;
 let dirtyScene=true;
 // Display a car just in front of its bay, only while inspecting the garage.
 // Never relocate a vehicle that has been driven away from its original bay.
@@ -555,6 +559,7 @@ function freeView(){
   document.querySelectorAll('[data-view-button]').forEach(b=>b.setAttribute('aria-pressed','false'));
 }
 function resetCamera(mode='detail',smooth=false) {
+  overhead=false;
   chaseLead=0;
   soloDisplay.clear();
   const prior=camera.position.clone(),focus=controls.target.clone(),oldFov=camera.fov;
@@ -596,10 +601,10 @@ function resetCamera(mode='detail',smooth=false) {
     const angle=state.participant===0 ? .585:state.participant===1 ? .59:.65;
     bearing+=bike ? .81:[2,4,6].includes(state.participant)?-angle:angle;
     const width=bike?2.45:carDescriptions[state.participant].length*.95;
-    distance=Math.max(bike?3.8:activeProfile().layout==='2H'?6.6:5.65,width/((mobile?1.56:1.04)*aspect*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))));
+    distance=Math.max(bike?3.8:activeProfile().layout==='2H'?6.6:5.65,width/((mobile?1.56:.89)*aspect*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))));
     target.y+=bike ? .58 : activeProfile().layout==='2H' ? .92:.74;
     height=mobile ? .66:.13;
-    camera.setViewOffset(innerWidth,innerHeight,mobile?0:-innerWidth*.128,mobile?innerHeight*.044:0,innerWidth,innerHeight);
+    camera.setViewOffset(innerWidth,innerHeight,mobile?0:innerWidth*.011,mobile?innerHeight*.16:innerHeight*.046,innerWidth,innerHeight);
   } else {
     target.copy(spawnPoints[0]);
     if(currentLocation===benois)target.addScaledVector(new THREE.Vector3(Math.sin(currentLocation.angles[0]),0,Math.cos(currentLocation.angles[0])),1.5);
@@ -626,13 +631,18 @@ function resetCamera(mode='detail',smooth=false) {
 }
 
 function toggleAerial() {
+  if(state.driving&&!races.active&&!state.photo){
+    overhead=!overhead;
+    if(!overhead)resetCamera('drive');
+    return;
+  }
   if(!state.driving&&!inForest())resetCamera(view==='aerial'?'lineup':'aerial',true);
 }
 
 function updateGarage() {
   const data = carDescriptions[state.participant];
+  studio.describe(state.participant);
   $('car-name').textContent=data.name;
-  $('trail-enter').lastElementChild.textContent='Шапки · '+(data.profile==='pajero'?'Pajero Mini':'Jimny');
   $('car-name').classList.toggle('long',data.name.length>13);
   $('marque').textContent=data.brand;
   $('driver').textContent=data.badge||data.owner;
@@ -654,7 +664,10 @@ function updateMode() {
   $('layout').disabled=activeProfile().layout!=='2H';
   $('layout').title=$('layout').disabled?'Тип привода':inForest()?'2H / 4H / 4L · H':'2H / 4H · H';
   updateInstruments();
-  $('enter-car').innerHTML = `${state.driving ? 'К обзору' : guide.key||currentLocation!==benois&&currentLocation!==garden ? 'За руль' : club.enabled ? (club.id?'За руль онлайн':'Войти в онлайн') : 'За руль'} <kbd>E</kbd>`;
+  const home=!state.driving&&!inForest();
+  const dest=home?$('launch-actions'):document.querySelector('.garage-actions');
+  if($('enter-car').parentElement!==dest)dest.prepend($('enter-car'));
+  $('enter-car').innerHTML = `${state.driving ? 'К обзору' : guide.key||inForest() ? 'За руль' : club.enabled&&!club.id&&(currentLocation===benois||currentLocation===garden) ? 'Войти в онлайн' : 'Просто покататься'} <kbd>E</kbd>`;
   const slideLabel=description.motorcycle?'Задний тормоз':'Ручник';
   $('touch-slide').textContent=description.motorcycle?'ЗАДНИЙ':'РУЧНИК';
   $('touch-slide').setAttribute('aria-label',slideLabel);
@@ -1121,7 +1134,7 @@ $('layout').addEventListener('click',toggleTransfer);
 $('time-toggle').addEventListener('click', () => setEvening(!state.evening));
 $('camera-reset').addEventListener('click', () => resetCamera('detail',true));
 $('lineup').addEventListener('click',()=>resetCamera('lineup',true));
-$('trail-enter').addEventListener('click',()=>selectLocation('shapki'));
+$('trail-enter').addEventListener('click',()=>selectLocation('shapki',true,'start'));
 $('place').addEventListener('change',e=>selectLocation(e.target.value));
 $('aerial').addEventListener('click',toggleAerial);
 $('reset-world').addEventListener('click', () => resetWorld());
@@ -1134,6 +1147,14 @@ $('help-start').addEventListener('click', () => $('help-dialog').close());
 $('help-dialog').addEventListener('click', (event) => { if (event.target === $('help-dialog')) { const r = event.target.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) event.target.close(); } });
 window.addEventListener('keydown', (event) => {
   if (guide.paused || meetup.blocked || club.blocked || $('help-dialog').open || event.metaKey || event.ctrlKey || event.altKey) return;
+  if(!event.repeat&&event.code==='Enter'&&sites.near&&!document.querySelector('dialog[open]')&&!event.target.closest('button,select,a')){
+    event.preventDefault();guide.start(sites.near);return;
+  }
+  if(!state.driving&&!inForest()&&!state.photo&&!races.paused&&event.target.tagName!=='SELECT'&&['ArrowLeft','ArrowRight'].includes(event.code)){
+    event.preventDefault();
+    if(!event.repeat)selectParticipant((state.participant+(event.code==='ArrowRight'?1:-1)+cars.length)%cars.length);
+    return;
+  }
   if(event.code==='KeyJ'&&!races.active&&!races.paused&&!state.photo&&(!inForest()||!forest.paused)){
     if(!event.repeat)guide.open();
     event.preventDefault();return;
@@ -1418,7 +1439,7 @@ function chaseCamera(delta) {
 
 function updateCamera(delta) {
   if(move){
-    const t=THREE.MathUtils.smoothstep((performance.now()-move.start)/940,0,1);
+    const t=THREE.MathUtils.smoothstep((performance.now()-move.start)/650,0,1);
     camera.position.lerpVectors(move.prior,move.end,t);
     camera.position.y+=Math.sin(t*Math.PI)*Math.min(3,move.prior.distanceTo(move.end)*.19);
     controls.target.lerpVectors(move.focus,move.target,t);
@@ -1426,7 +1447,10 @@ function updateCamera(delta) {
     camera.setViewOffset(innerWidth,innerHeight,innerWidth*THREE.MathUtils.lerp(move.shift,move.offset,t),innerHeight*THREE.MathUtils.lerp(move.shiftY,move.offsetY,t),innerWidth,innerHeight);
     if(t===1)move=null;
   }
-  if(state.driving)chaseCamera(delta);
+  if(state.driving&&overhead){
+    controls.target.copy(selectedCar().group.position);
+    camera.position.copy(controls.target);camera.position.y+=55;camera.position.z+=16;
+  }else if(state.driving)chaseCamera(delta);
   controls.update();
   if(camera.position.y<.45){
     controls.target.y+=.45-camera.position.y;
@@ -1660,8 +1684,13 @@ function renderFrame(delta,frameTime){
   if(inForest()&&forest.frame(forest.paused||guide.paused?0:delta,camera,keys.has('KeyL')))dirtyScene=true;
   if(guide.key&&!inForest()&&!races.active)guide.ride(frameTime,drivenPose(),
     guide.convoy?{waiting:!session?.ready,members:session?.convoy,others:peers}:undefined);
-  audio.update(state,activeProfile(),guide.paused||club.blocked||$('help-dialog').open||(inForest()?forest.paused:races.paused),inForest()?forest.audio:null);
+  const motor=studio.update(frameTime,selectedCar(),carDescriptions[state.participant],state,activeProfile(),Number(state.evening),
+    !state.driving&&!inForest()&&!state.photo&&!guide.paused);
+  audio.update(motor,activeProfile(),guide.paused||club.blocked||$('help-dialog').open||(inForest()?forest.paused:races.paused),inForest()?forest.audio:null);
   updateCamera(delta);
+  const explore=(state.driving||view==='aerial')&&!state.photo&&!guide.key&&!guide.busy&&!races.active&&!club.blocked&&!meetup.blocked;
+  const zone=explore&&currentLocation!==coast&&currentLocation.id!=='north'?(inForest()?'shapki':'city'):null;
+  sites.update(zone,selectedCar().group.position,state.speed,camera,forest?.ground,state.driving);
   const kick=effects.update(delta,state,peers,currentLocation.id);
   if (!state.driving) freePosition.set(controls.target.x,0,controls.target.z);
   const lightTarget = state.driving ? selectedCar().group.position : freePosition;
@@ -1681,6 +1710,7 @@ function renderFrame(delta,frameTime){
   }
   if(state.driving&&!state.photo&&minimapVisible&&(!showRing||hudTick))drawMinimap(delta);
   if(carLOD(camera,inForest()||state.driving||view==='detail'?state.participant:-1,races.foe))dirtyScene=true;
+  cars[1]?.updateDetails(camera,state.participant===1&&(state.driving||inForest()));
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=inForest()?
     dirtyScene||Math.abs(state.speed)>.01||Math.abs(state.haul)>.01||
@@ -1698,7 +1728,8 @@ function renderFrame(delta,frameTime){
     camera.rotateX(kick*.032*Math.sin(time*94));
     camera.rotateZ(kick*.019*Math.cos(time*63));
   }
-  renderer.render(scene,camera);
+  if(studio.shaking)studio.render(selectedCar(),frameTime,renderer,scene,camera);
+  else renderer.render(scene,camera);
   parkedInFog.restore();
   if(kick)camera.quaternion.copy(unshaken);
   const mode=state.driving&&Math.abs(state.speed)>.3?'motion':view;
@@ -1722,7 +1753,7 @@ async function guidedLaunch(t){
   if(t.place){
     await selectLocation(t.place,true,t.stop,t);
     if(currentLocation.id!==t.place)return false;
-    guide.begin(t,t.tour!=null?{path:forest.guidedPath(t.tour)}:{});
+    guide.begin(t,t.tour!=null?{path:forest.guidedPath(t.tour).slice(0,t.vertices)}:{});
   }else{
     if(!await backToGarage())return false;
     selectParticipant(t.model);
@@ -1756,8 +1787,10 @@ async function guidedLaunch(t){
   $('toast').classList.remove('visible');clearInput();lastFrame=undefined;
   return true;
 }
-const guide=journey({state,club,online,clearInput,marker:dailyDrive,launch:guidedLaunch,
-  garage:backToGarage,daily:()=>races.daily(),leaveConvoy:()=>session?.leaveConvoy(),
+const sites=missionSites(scene,benois),studio=showroom(audio,reducedMotion);
+$('nearby').onclick=()=>{if(sites.near&&!guide.paused)guide.start(sites.near)};
+const guide=journey({sites,state,club,online,clearInput,marker:dailyDrive,launch:guidedLaunch,
+  garage:backToGarage,daily:()=>races.daily(),duels:()=>races.menu(),leaveConvoy:()=>session?.leaveConvoy(),
   free(){
     guide.stop();
     if(!state.driving)toggleDriving();
@@ -1838,6 +1871,9 @@ const races=createRaces({
 });
 
 async function start() {
+  const requestedCar=entry.get('car');
+  const model=carDescriptions.findIndex(car=>car.profile===requestedCar);
+  if(!directForest&&model>=0)state.participant=model;
   updateGarage();
   const place=firstPlace;
   await selectLocation(Object.hasOwn(locations,place)||isWoods(place)?place:'benois', false);
@@ -1858,7 +1894,7 @@ async function start() {
   }
   $('loading').classList.add('done');
   const requested=entry.get('guide');
-  if(!inForest()&&requested!=='rescue'&&(requested==='start'||Object.hasOwn(trip,requested))){
+  if(!guide.key&&(requested==='start'||Object.hasOwn(trip,requested))){
     const open=()=>guide.open(requested==='start'?undefined:requested,
       requested==='garage'&&entry.get('convoy')==='1'?'pair':undefined);
     if(!club.blocked)open();

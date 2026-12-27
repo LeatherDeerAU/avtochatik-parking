@@ -30,9 +30,9 @@ test('First bay gives a way out after a sideways stop, overrun and early braking
     assert.equal(cue(0,0,0,Math.PI),'stay');
   }
 });
-test('Route book is connected, five welcome drives lead to every independent activity',()=>{
+test('Route book is connected, two solo campaigns lead to every independent activity',()=>{
   const keys=trips.map(t=>t.key);
-  assert.equal(new Set(keys).size,keys.length);assert.equal(keys.length,22);
+  assert.equal(new Set(keys).size,keys.length);assert.equal(keys.length,23);
   assert.deepEqual(new Set(chapters.flatMap(c=>c[2])),new Set(keys));
   const done={};
   while(nextTrip(done)){
@@ -42,7 +42,11 @@ test('Route book is connected, five welcome drives lead to every independent act
   }
   assert.deepEqual(Object.keys(done),keys);
   assert.equal(keys.at(-1),'rescue');
-  assert.deepEqual(chapters[0][2],keys.slice(0,5));
+  for(const [, ,ids] of chapters.slice(0,2)){
+    assert.equal(new Set(ids).size,6);
+    assert(ids.every(k=>!trip[k].pair));
+  }
+  assert.equal(new Set(chapters.slice(0,2).flatMap(c=>c[2])).size,12);
 });
 test('Import personal times without guessing clean driving, local times survive tabs and inaccessible storage',()=>{
   const db=new Map([['parking.race.v3.ferrum.swift','34.657'],['parking.race.v3.benois.jimny','71'],['shapki.2.peat.1.wet','15.5'],['shapki.2.peat.7.dry','14.75'],['shapki.2.ford.1.wet','-2'],['parking.journeys.1','{"unknown":2,"trophy":true}']]);
@@ -75,7 +79,7 @@ test('An interrupted drive cannot complete an unvisited loop, and distances rema
 for(const t of trips.filter(t=>t.tour!=null)){
  test('All checkpoints in order from real start, wet Jimny, '+t.key,()=>{
   const z=t.place==='north'?2:1,reg=regionFor(z),i=reg.stopKeys.indexOf(t.stop);
-  const path=fromStop(reg.paths[t.tour],reg.stops[i].slice(1,3));
+  const path=fromStop(reg.paths[t.tour],reg.stops[i].slice(1,3)).slice(0,t.vertices);
   assert.equal(Math.round(line(path).total),t.metres);
   const s=createMotion(t.model,selectStop(i,1,z).point),goal=checkpoints(path);
   const live=createEnvironment(z),ground=Object.assign(createGround(z),{live});
@@ -176,7 +180,7 @@ test('the convoy is a second entry to a single trip, preserving model selection 
     assert.equal(c.model,i);assert(c.street);assert.equal(c.metres,2454);
   }
   assert.equal(trip.garage.model,0);assert(!trip.garage.convoy);
-  assert.equal(trips.length,22);
+  assert.equal(trips.length,23);
 });
 
 
@@ -193,7 +197,7 @@ test('The journal filters completed and missing drives without duplicating alter
     assert.equal(left[0],nextTrip(done)?.key);
   }
   assert.equal(journalKeys(done,'left').length,0);
-  assert.equal(journalKeys(done,'done').length,22);
+  assert.equal(journalKeys(done,'done').length,23);
 });
 
 test('restricted profile uses the current tab on reload without publishing its records',()=>{
@@ -258,4 +262,39 @@ test('missed sprint by a fraction of a tick still gives a positive goal',()=>{
   assert.equal(sprintGap(35.01),'0,01 с');
   assert.equal(sprintGap(35.01003),'0,02 с');
   assert.equal(sprintGap(39.1767),'4,18 с');
+});
+
+test('The two solo cups are independent of co-op, bonus challenges and long tours',async()=>{
+  const {campaigns,progress,followUp,medal}=await import('../dist/route-book.js');
+  const done={rescue:true,garage:50,standup:32,deploy:45,large:170};
+  assert.equal(progress('city',done).count,0);
+  assert.equal(progress('forest',done).count,0);
+  for(const [id,,keys] of campaigns){
+    for(const [i,key] of keys.entries()){
+      assert.equal(progress(id,done).next.key,key);
+      done[key]=10;
+      assert.equal(progress(id,done).count,i+1);
+      if(i<5)assert.equal(followUp(key,done).key,keys[i+1]);
+      else if(id==='city')assert.equal(followUp(key,done).key,'ridge');
+      else assert.equal(followUp(key,done),undefined);
+    }
+    assert.equal(progress(id,done).next,undefined);
+  }
+  assert.equal(medal(trip.parking,9),'Золото');
+  assert.equal(medal(trip.parking,10),'Серебро');
+  assert.equal(medal(trip.parking,20),'Бронза');
+  assert.equal(medal(trip.rescue,true),'');
+  delete done.ford;
+  assert.equal(followUp('peat',done).key,'ford');
+});
+
+test('Discovery markers use the course grid and the real Shapki gate positions',async()=>{
+  const {origins}=await import('../dist/mission-map.js');
+  const {courses}=await import('../dist/courses.js');
+  const points=origins({x:1,z:2,yaw:0});
+  for(const t of courses)assert.deepEqual(points[t.id],t.at(0));
+  for(const s of regionFor().sections){
+    assert.deepEqual([points[s.id].x,points[s.id].z],[s.x,s.start]);
+  }
+  assert.deepEqual([points.sand.x,points.sand.z],regionFor().paths[0][0]);
 });

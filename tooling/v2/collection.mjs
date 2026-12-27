@@ -15,8 +15,8 @@ async function woodlandDriver(id){
   const {nearest,clamp}=await import('/offroad/ground.js');
   const {line}=await import('/directions.js');
   const t=lab.trail,g=lab.resources().forest;
-  const tour={small:0,large:1,shore:2,coastline:0,grove:1,northern:2}[id];
-  const rally=id==='trophy',path=rally?trophyLine:g.guidedPath(tour);
+  const tour={sand:0,small:0,large:1,shore:2,coastline:0,grove:1,northern:2}[id];
+  const rally=id==='trophy',path=rally?trophyLine:g.guidedPath(tour).slice(0,id==='sand'?7:undefined);
   const road=line(path);
   const length=i=>Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);
   let q=1,travel=0,steps=0,prior;
@@ -124,7 +124,7 @@ export async function finishGuide({p,browser,start,tap,shot,finished,v,out}){
     await start('rescue');
     await until(()=>lab.info().connected&&lab.trail.view.self?.model===7);
     assert.equal(await p.evaluate(()=>performance.timeOrigin),before);
-    assert.equal(Object.keys(await get()).length,21);
+    assert.equal(Object.keys(await get()).length,trips.length-1);
     const c=await context(browser),mate=await pageFor(c);
     try{
       await instrument(mate);await go(mate,url.href);
@@ -153,10 +153,15 @@ export async function finishGuide({p,browser,start,tap,shot,finished,v,out}){
     const before=await get(),t=nextTrip(before);
     if(!t)break;
     const id=t.key;
-    await checkSelected(id);
+    const choose=async()=>{
+      if(!await p.locator('[data-trip='+id+']').count())await tap('#trip-index');
+      await tap('[data-trip='+id+'] .pick');
+      await checkSelected(id);
+    };
+    await choose();
     if(!reload&&id==='small'){
       await go(p,target(v,'benois',0));await p.waitForFunction(()=>document.querySelector('#loading').hidden);
-      await key('KeyJ');await checkSelected(id);await shot('resumed');reload=true;
+      await key('KeyJ');await choose();await shot('resumed');reload=true;
       assert.deepEqual(await get(),before);
     }
     console.log('next',id,Object.keys(before).length);
@@ -170,7 +175,7 @@ export async function finishGuide({p,browser,start,tap,shot,finished,v,out}){
       await p.waitForSelector('[data-trip-next]',{timeout:192000});
       await p.evaluate(()=>lab.active=false);
       await shot(id+'-finish');
-      await tap('[data-trip-next]');
+      await tap('#race-dialog button:text("Карта миссий")');
     }else{
       await start(id);await pause(840);
       assert.equal(await p.evaluate(()=>lab.state.participant),t.model);
@@ -195,7 +200,7 @@ export async function finishGuide({p,browser,start,tap,shot,finished,v,out}){
     }
     const after=await get();
     assert(after[id],id+' not saved');
-    if(!t.race)await tap('#trip-hud');
+    if(!t.race)await tap('#arrival-map');
     await observe(id,'in-list');
     const newSize=Object.keys(after).length;
     assert.equal(await p.locator('#trip-done').innerText(),newSize+' / '+trips.length);

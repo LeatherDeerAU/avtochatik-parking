@@ -1,96 +1,88 @@
-import {launch,context,pageFor,go,target,root,save} from './browser.mjs';
-import {instrument} from './bridge.mjs';
+import {launch,context,pageFor,go,root,save,ports} from './browser.mjs';
 import {mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 const [name='ux',v='B',...sizes]=process.argv.slice(2);
-const out=root+'runs/'+name;
+const out=resolve(root,'runs',name);
+const url='http://127.0.0.1:'+(process.env.GAME_PORT||ports[v])+'/?online=0';
 mkdirSync(out,{recursive:true});
 const browser=await launch(),report=[];
 try{
- for(const [w,h,touch] of [[1280,720,false],[390,844,true],[844,390,true],[320,568,true],[568,320,true],[360,720,true],[1440,900,false],[667,375,true],[768,1024,true],[1024,768,true]]){
-  if(sizes.length&&!sizes.includes(String(w)))continue;
-  const c=await context(browser,{viewport:{width:w,height:h},hasTouch:touch,isMobile:touch,deviceScaleFactor:touch?2:1.75});
-  const p=await pageFor(c);await instrument(p);
-  p.setDefaultTimeout(16500);
-  const tap=sel=>touch?p.locator(sel).first().tap():p.locator(sel).first().click();
-  const shot=async label=>{
-    await p.waitForTimeout(370);
-    const data=await p.evaluate(()=>{
-      const rect=el=>{
-        const {x,y,width,height}=el.getBoundingClientRect();
-        return [x,y,width,height,el.scrollHeight-el.clientHeight,el.scrollWidth-el.clientWidth].map(Math.round);
-      };
-      const a=['#daily-open','#garage','.actions','.participants','#journey','.trip-catalog','.trip-text','#trip-go','#trip-hud','#trip-access','#recovery','#trail-tools','.map-card','.mode-pill','#joystick','.touch-pedals','#trail-panel','#race-dialog'];
-      return {visible:Object.fromEntries(a.map(id=>[id,rect(document.querySelector(id))]).filter(([,r])=>r[2])),
-        status:document.querySelector('#trip-status').innerText,tip:document.querySelector('#trip-tip').innerText,title:document.querySelector('#trip-name').innerText,
-        empty:[...document.querySelectorAll('#journey img')].filter(o=>o.src&&o.naturalWidth===0).map(o=>o.src),info:lab.info(),size:[innerWidth,innerHeight]};
-    });
-    report.push({w,h,label,data,errors:p.errors});save(out+'/views.json',report);
-    await p.screenshot({path:out+'/'+w+'-'+label+'.jpg',quality:94,scale:'css'});
-    console.log(w,label,data.info.place,data.info.driver,data.visible['.trip-text']?.[4],data.status,data.empty.length);
-    assert.deepEqual(data.empty,[]);
-    const controls=await p.evaluate(()=>{
-      if(!document.getElementById('journey').open)return [];
-      const b=[...document.querySelectorAll('#trip-tabs button:not([hidden]),#trip-close,#trip-index,#trip-go')];
-      const rect=el=>el.getBoundingClientRect();
-      return b.filter(el=>{
-        const r=rect(el);
-        return (el.nextElementSibling&&!el.nextElementSibling.hidden&&el.parentElement.id==='trip-tabs'&&
-          rect(el.nextElementSibling).left-r.right<3)||
-          !el.contains(document.elementFromPoint(r.x+r.width*.5,r.y+r.height*.5));
-      }).map(el=>el.innerText);
-    });
-    assert.deepEqual(controls,[]);
-    assert.deepEqual(p.errors,[]);
+ for(const [width,height] of [[1280,800],[390,844]]){
+  if(sizes.length&&!sizes.includes(String(width)))continue;
+  const touch=width<500;
+  const c=await context(browser,{viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
+  const p=await pageFor(c);p.setDefaultTimeout(14000);
+  const tap=sel=>touch?p.tap(sel):p.click(sel);
+  const wait=ms=>p.waitForTimeout(ms);
+  const shot=async(label,delay=300)=>{
+    if(delay)await wait(delay);
+    await p.screenshot({path:out+'/'+width+'-'+label+'.jpg',quality:94,scale:'css'});
+    console.log(width,label);
+  };
+  const measure=async(label)=>{
+    const data=await p.evaluate(()=>new Promise(resolve=>{
+      const gl=document.querySelector('#world canvas').getContext('webgl2');
+      const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu=ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+      let start,n=0;
+      requestAnimationFrame(function tick(t){
+        if(!start)start=t;else n++;
+        if(t-start<3500)requestAnimationFrame(tick);
+        else resolve({gpu,fps:Math.round(n*10000/(t-start))/10,frames:n,ms:t-start});
+      });
+    }));
+    console.log(label,data);report.push({width,label,...data});
   };
   try{
-    await go(p,target(v,'benois',1));
-    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
-    await shot('garage');
-    if(!touch)await p.keyboard.press('KeyJ');else await tap('#daily-open');
-    await shot('first');
-    await tap('#trip-index');await shot('all');
-    assert.equal(await p.locator('#trip-list [data-trip]').count(),22);
-    assert(await p.locator('[data-filter=done]').isDisabled());
-    await tap('[data-filter=left]');await tap('#trip-more');await shot('all-next');
+    await go(p,url);await p.waitForSelector('#loading',{state:'hidden',timeout:60000});
+    await shot('garage');await measure('garage');
+    await tap('[data-person="1"]');await shot('jimny',850);
+    await tap('#rev');await shot('rev',190);
+    await tap('#blink');await shot('lights',65);
+    await tap('#time-toggle');await shot('day',1200);
+    if(!touch)await p.keyboard.press('ArrowLeft');else await tap('[data-person="0"]');
+    await wait(800);
+    await tap('#daily-open');await shot('city');
+    await tap('#trip-index');assert.equal(await p.locator('#trip-list article').count(),23);
     await tap('#trip-index');
-    await tap('#trip-go');await p.waitForFunction(()=>!document.querySelector('#trip-hud').hidden);
-    await shot('parking');
-    await tap('#trip-hud');await tap('[data-chapter=city]');await tap('[data-trip=metal]');await shot('city');
-    await tap('[data-chapter=forest]');await tap('[data-trip=peat]');await shot('peat-card');
-    await tap('#trip-go');await p.waitForFunction(()=>lab.info().place==='shapki');
-    await p.waitForTimeout(850);await shot('peat');
-    await tap('#trail-open');await shot('map');
-    await tap('#trip-from-map');await p.waitForFunction(()=>document.querySelector('#journey').open);
-    await tap('[data-trip=large]');await shot('north-card');
-    await tap('#trip-go');await p.waitForFunction(()=>lab.info().place==='north');
-    await p.waitForTimeout(800);await shot('north');
-    await tap('#trip-hud');await tap('[data-chapter=pair]');await shot('pair');
-    await tap('[data-trip=garage]');await shot('convoy-card');
-    await tap('#trip-go');await p.waitForFunction(()=>lab.info().connected&&lab.info().place==='benois'&&!document.querySelector('#trip-hud').hidden);
-    await shot('convoy-start');
-    assert(await p.locator('#minimap').isVisible());
-    await tap('#district-map');await shot('convoy-map');
-    assert.equal(await p.locator('#district-map').getAttribute('aria-pressed'),'true');
-    await tap('#district-map');
-    assert.equal(await p.locator('#district-map').getAttribute('aria-pressed'),'false');
-    assert(await p.locator('#trip-status').innerText().then(s=>s.includes('Колонна')));
-    await tap('#trip-hud');await tap('#trip-garage');
-    await p.waitForFunction(()=>lab.info().place==='benois'&&!lab.state.driving);
-    if(!touch)await p.keyboard.press('KeyJ');else await tap('#daily-open');
-    await tap('[data-chapter=club]');await tap('[data-task=owner]');await shot('owner');
-    await tap('#trip-index');await tap('#trip-index');
-    assert.equal(await p.locator('#trip-list [aria-pressed=true]').getAttribute('data-task'),'owner');
-    await tap('#trip-garage');await p.waitForFunction(()=>lab.info().place==='benois'&&!lab.state.driving);
-    await tap('#race-open');await shot('races');
-    await tap('#race-close');
-    await tap('#trail-enter');await p.waitForFunction(()=>lab.info().place==='shapki');
-    await p.waitForTimeout(780);await shot('free-trail');
-    await tap('#trip-access');await tap('#trip-garage');await p.waitForFunction(()=>lab.info().place==='benois');
-  }catch(error){
-    await p.screenshot({path:out+'/'+w+'-issue.jpg',scale:'css'}).catch(()=>{});
-    console.log('ERROR',w,String(error).slice(-600));
-    process.exitCode=1;
-  }finally{await c.close()}
+    for(const id of ['city','forest']){
+      await tap('[data-chapter='+id+']');
+      assert.equal(await p.locator('#trip-list article').count(),6);
+      await tap('#atlas button:nth-of-type(4)');
+      const key=id==='city'?'benois':'peat';
+      assert.equal(await p.locator('#trip-list [aria-pressed=true]').getAttribute('data-trip'),key);
+      await shot(id+'-map');
+    }
+    await tap('[data-chapter=free]');await shot('free');
+    await tap('[data-chapter=pair]');await shot('club');
+    await tap('#trip-close');
+    await tap('#enter-car');await p.waitForSelector('#nearby:visible');
+    await shot('drive',1000);await measure('drive');
+    if(!touch){await p.keyboard.press('v');await shot('high');await p.keyboard.press('v');await wait(300);await p.keyboard.press('Enter')}
+    else await tap('#nearby');
+    await p.waitForSelector('#trip-hud:visible');await shot('parking');
+    await p.keyboard.down('w');
+    const driving=measure('parking-motion');
+    await p.waitForFunction(()=>document.querySelector('#trip-tip').textContent.startsWith('Тормози'),null,{timeout:20000});
+    await wait(160);await p.keyboard.up('w');await p.keyboard.down('Space');
+    await p.waitForSelector('#arrival[open]');await driving;await p.keyboard.up('Space');await shot('finish');
+    await tap('#arrival-next');await p.waitForSelector('body.racing');await shot('next',700);
+    await p.keyboard.press('Escape');await tap('#race-dialog button:text("Выйти из гонки")');
+    await tap('[data-branch=city]');await shot('progress');
+    assert.equal(await p.locator('#trip-list [aria-pressed=true]').getAttribute('data-trip'),'ferrum');
+    await tap('#trip-close');
+    assert.equal(await p.locator('[data-quick=ferrum]').count(),1);
+    await tap('[data-quick=ridge]');await p.waitForSelector('body[data-lesson=ridge]',{timeout:45000});
+    await tap('#trip-hud');await tap('[data-trip=sand] .play');
+    await p.waitForSelector('body[data-lesson=sand]',{timeout:45000});await shot('sand',1400);
+    await tap('#trip-hud');await tap('#trip-free');await p.waitForSelector('#nearby:visible');await shot('shapki');
+    await tap('#nearby');await p.waitForSelector('body[data-lesson=sand]');
+    await tap('#trip-hud');await tap('[data-trip=ridge] .play');await wait(700);await shot('ridge');
+    await p.keyboard.down('w');await measure('ridge-motion');await p.waitForSelector('#arrival[open]',{timeout:35000});await p.keyboard.up('w');await shot('forest-finish');
+    await tap('#arrival-next');await p.waitForSelector('body[data-lesson=ford]');await shot('ford');
+    assert.deepEqual(p.errors,[]);
+  }catch(e){console.error(e);await shot('issue').catch(()=>{});process.exitCode=1}
+  finally{report.push({width,errors:p.errors});save(out+'/'+width+'-views.json',report.filter(r=>r.width===width));await c.close()}
  }
 }finally{await browser.close()}
