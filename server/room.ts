@@ -1,6 +1,7 @@
 import { advance, createMotion } from '../dist/net/motion.js';
 import { BLOCK, MAX_PLAYERS, STOP, readCommand } from '../dist/net/protocol.js';
 import { carDescriptions } from '../dist/vehicles.js';
+import type { attach } from '../dist/offroad/recovery.js';
 import { overlap, resolveCars } from './contacts.ts';
 
 type Command = ReturnType<typeof readCommand>;
@@ -13,7 +14,7 @@ const neutral = Array(BLOCK).fill(STOP);
 
 export class Player {
   id: number;
-  state: ReturnType<typeof createMotion>;
+  state: ReturnType<typeof createMotion> & {lowRange?:boolean,epoch?:number,assist?:boolean,rope?:ReturnType<typeof attach>|null};
   queue: Command[] = [];
   ack = 0;
   received = 0;
@@ -36,6 +37,16 @@ export class Player {
     this.started = false;
     this.sleeping = sleeping;
     this.last = neutral;
+  }
+
+  // An ordered location/garage change supersedes every command that
+  // preceded it on this connection. The sender's sequence must keep going.
+  discardInputs() {
+    this.ack=Math.max(this.ack,this.received);
+    this.queue.length=0;
+    this.started=false;
+    this.missed=0;
+    this.last=neutral;
   }
 
   enqueue(cmd: Command) {
@@ -77,12 +88,13 @@ export class Room {
   spawns: Pose[];
   nextId = 1;
   tick = 0;
+  prepareStep?:(active:Player[],commands:ReturnType<Player['inputs']>[],sub:number)=>void;
   onImpact?:(a:Player,b:Player|undefined,speed:number)=>void;
   constructor(track:Track, spawns:Pose[]) {
     this.track = track;
     this.spawns = spawns;
   }
-  join(token:string, model:number, grid?:Pose[]) {
+  join(token:string, model:number, grid?:Pose[], spacing=grid?4.6:2.7) {
     if (!Number.isInteger(model) || !carDescriptions[model]) throw Error('unknown vehicle');
     const old = this.players.get(token);
     if (old) {
@@ -94,7 +106,7 @@ export class Room {
     if (this.players.size >= MAX_PLAYERS) return;
     const spawn = (grid??this.spawns).find(p => {
       for (const {state:s} of this.players.values())
-        if (Math.hypot(s.x-p.x,s.z-p.z)<(grid?4.6:2.7)||overlap(p,model,s)) return false;
+        if (Math.hypot(s.x-p.x,s.z-p.z)<spacing||overlap(p,model,s)) return false;
       return true;
     });
     if (!spawn) return;
@@ -119,6 +131,7 @@ export class Room {
       else {active.push(p);commands.push(p.inputs());}
     }
     for(let sub=0;sub<BLOCK;sub++){
+      this.prepareStep?.(active,commands,sub);
       for(let i=0;i<active.length;i++){
         const p=active[i],input=commands[i]?.[sub];
         if(!input)continue;

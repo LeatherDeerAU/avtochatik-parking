@@ -86,7 +86,7 @@ function decals(parent,count,options) {
   return mesh;
 }
 
-export function contactShadows(parent,vehicles) {
+export function contactShadows(parent,vehicles,hidden=()=>false) {
   const mesh=decals(parent,vehicles.length,{color:0x090b12,map:mask(true),opacity:.86});
   mesh.name='Подкузовные тени';
   mesh.frustumCulled=false;
@@ -97,7 +97,7 @@ export function contactShadows(parent,vehicles) {
     item.position.y+=.008;
     item.rotation.y=v.group.rotation.y;
     item.scale.set(v.halfWidth*2.7,1,v.length*1.22);
-    if(!v.group.visible)item.scale.setScalar(0);
+    if(!v.group.visible||hidden())item.scale.setScalar(0);
     item.updateMatrix();
     mesh.setMatrixAt(i,item.matrix);
     mesh.instanceMatrix.needsUpdate=true;

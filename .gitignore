@@ -20,3 +20,6 @@ server/data/
 *.pem
 *.key
 *.webloc
+
+# Local development handoff, contains private machine paths.
+/PLAN_V2.md

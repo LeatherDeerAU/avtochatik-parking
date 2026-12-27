@@ -1,0 +1,84 @@
+/* Driving view. Keep the route, the map and instruments in fixed places
+   when secondary controls are collapsed. Garage and photo mode are separate. */
+.driving:not(.racing) header{justify-content:flex-end;border:0;pointer-events:none}
+.driving:not(.racing) .actions{pointer-events:auto}
+.driving .brand,.driving .hints>span,.driving #control-hint,
+.driving:is(.guided,.racing) #map-title,.driving:not(.forest) #map-title{display:none}
+.driving #enter-car{background:#0b141ee0;color:#f5f7fb;border:1px solid #ffffff3d;box-shadow:none}
+.driving #enter-car:hover{color:var(--yellow)}
+.driving #enter-car kbd{border-color:#ffffff40;color:#d4dde6}
+.driving #winch-open{font-size:12px;min-height:27px;padding:0 6px}
+.driving #winch-open[aria-expanded=true]{margin-bottom:7px;color:var(--yellow)}
+.guided #winch-hint:not([hidden]){display:none}
+.driving #recovery:has(#winch-panel[hidden]){padding:5px 9px}
+.driving:not(.racing) .shade{background:linear-gradient(180deg,#04091140,transparent 17%,transparent 80%,#04091165)}
+.driving:not(.racing) #ride-menu{
+  position:absolute;z-index:5;right:var(--edge);top:14px;display:grid;place-items:center;
+  width:42px;height:40px;border-radius:11px;background:#0b151edb;border:1px solid #ffffff38
+}
+#ride-menu[aria-expanded=true] svg{display:none}
+#ride-menu[aria-expanded=true]::after{content:'×';font:22px Arial}
+body.on-road #garage,body.on-road footer,
+body.on-road:not(.ride-expanded) :is(header,#trail-tools,#trail-online),
+body.on-road:not(.ride-expanded) #meet-open{display:none!important}
+body.on-road.ride-expanded header{right:calc(var(--edge) + 52px)}
+body.on-road:not(.ride-expanded) #recovery{top:68px}
+@media(min-width:761px) and (min-height:571px) and (min-aspect-ratio:7/6){
+  .driving:not(.racing) header{top:14px;height:40px}
+  .driving:not(.racing) .actions{gap:14px;background:#0b151edb;padding:0 14px;border:1px solid #ffffff29;border-radius:10px;font-size:12px}
+  .driving:not(.racing) #time-label{display:none}
+  .driving:not(.racing) #time-toggle{padding-left:12px}
+  .driving:not(.racing) #garage{top:14px;bottom:auto;transform:none}
+  .driving #enter-car{min-width:0;padding:0 13px;font-size:12px;height:40px;gap:12px;border-radius:10px}
+  .driving #enter-car kbd{font-size:10px;padding:2px 5px}
+  .driving #enter-car, .driving .map-card, .driving .mode-pill, .driving #recovery{backdrop-filter:none}
+  body.driving:not(.racing):not(.photo-mode):not(.guided) #trip-access{top:66px;left:var(--edge)}
+  body.driving.on-road:not(.racing):not(.photo-mode):not(.guided) #trip-access{top:14px}
+  .forest.driving #trail-tools,.driving #meet-buttons{top:66px}
+  .forest.driving #trail-tools button{font-size:12px;padding:9px 11px}
+  .forest.driving #trail-online{top:116px}
+  .forest.driving #recovery{top:118px}
+  .driving.guided:not(.racing) #trip-hud{top:13px;left:50%;bottom:auto;transform:translateX(-50%);max-width:39vw}
+  .driving #trip-hud{padding:9px 13px 11px;gap:10px}
+  .driving .map-card,.driving .mode-pill{bottom:22px}
+  .driving:not(.ring-map) .map-card{padding:6px;border-radius:12px}
+  .driving:not(.ring-map) .map-card #minimap{width:181px;margin:0}
+  .driving:not(.ring-map,.guided) .map-card #map-title{padding:2px 4px 6px}
+  .driving .map-card #district-map{margin-top:5px;padding:0 5px}
+  .driving:not(.racing) .mode-pill{width:164px;padding:10px 12px 12px}
+  .driving:not(.racing) #speed{font-size:42px}
+  .driving:not(.racing) footer{bottom:27px;right:calc(var(--edge) + 184px);left:auto}
+  .driving #reset-world{font-size:11px;text-shadow:0 1px 5px #000}
+  .driving:not(.racing) .toast{top:96px}
+}
+@media(min-width:761px) and (max-width:1110px) and (min-height:571px) and (min-aspect-ratio:7/6){
+  body.driving.guided:not(.racing,.on-road) #trip-hud,body.driving.guided.ride-expanded:not(.racing) #trip-hud{
+    left:var(--edge);top:67px;max-width:41vw;transform:none
+  }
+  .forest.guided.driving #trail-online{top:156px}
+  .driving:not(.racing) .actions{gap:10px}
+}
+@media(max-width:760px),(max-aspect-ratio:7/6),(max-height:570px){
+  .driving:not(.racing) #ride-menu{top:7px;width:40px;height:39px}
+  .driving:not(.racing) .actions{
+    gap:9px;background:#0b151edb;border-radius:10px;padding:0 9px;border:1px solid #ffffff29
+  }
+  .driving #winch-open{min-height:32px}
+  body.driving.on-road.ride-expanded header .actions{gap:8px}
+  body.on-road.ride-expanded header{right:calc(var(--edge) + 47px)}
+  .driving.on-road.ride-expanded .actions label svg{display:none}
+  body.on-road:not(.ride-expanded) #recovery{top:62px}
+}
+@media(max-height:520px) and (min-width:520px){
+  body.on-road:not(.ride-expanded) #recovery{top:98px}
+  body.forest.driving.on-road.guided:not(.photo-mode):is([data-lesson=ford],[data-lesson=ridge],[data-lesson=peat],[data-lesson=timber],[data-lesson=rescue]) .map-card:not(:has(#trail-pin:not([hidden]))){
+    display:block;position:absolute;top:8px;left:var(--edge);bottom:auto;padding:5px
+  }
+}
+@media(pointer:coarse){
+  .driving #trip-hud:not(.finished) .trip-reopen:before{content:'›';font:600 24px/1 Arial}
+}
+@media(max-width:380px){
+  body.driving.on-road.ride-expanded #time-toggle{padding-left:0;border-left:0}
+  body.driving.on-road.ride-expanded header .actions{gap:6px;padding:0 6px}
+}

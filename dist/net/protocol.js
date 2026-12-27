@@ -1,6 +1,6 @@
 // Little endian throughout. Only the owner needs lossless gearbox/tyre state.
 // Remote phases are continuous, including across turns of more than pi radians.
-export const VERSION = 3, STEP = 1000/120, BLOCK = 4, TICK = STEP*BLOCK;
+export const VERSION = 5, STEP = 1000/120, BLOCK = 4, TICK = STEP*BLOCK;
 export const MAX_PLAYERS = 20;
 export const INPUT = 1, PING = 2, SNAP = 3, SLEEP = 4;
 export const STOP = Object.freeze({right:0, forward:0, brake:true});
@@ -8,12 +8,14 @@ export const selfFields = ['x','z','yaw','speed','lateral','yawRate','steering',
   'gear','shift','rpm','pedal','brake','directionDelay','load','frontSlip','rearSlip','handbrake'];
 const viewFields = ['x','z','yaw','speed','lateral','yawRate','steering','ax','ay'];
 const HEADER = 24, SELF = 1 + 8*(selfFields.length+4), OTHER = 6 + 4*(viewFields.length+4);
-export const MAX_SNAPSHOT = HEADER + SELF + OTHER*(MAX_PLAYERS-1);
+export const snapshotSize=count=>HEADER + SELF + OTHER*(count-1);
+export const MAX_SNAPSHOT = snapshotSize(MAX_PLAYERS);
 
 const axis = value => Math.round(Math.max(-1,Math.min(1,value))*127);
 export function quantize(input) {
   return {forward:axis(input.forward)/127, right:axis(input.right)/127,
-    brake:!!input.brake, fourHigh:!!input.fourHigh, handbrake:!!input.handbrake};
+    brake:!!input.brake, fourHigh:!!input.fourHigh, handbrake:!!input.handbrake,
+    ...(input.lowRange!==undefined?{lowRange:!!input.lowRange,reel:!!input.reel}:{})};
 }
 
 export function command(seq,steps) {
@@ -24,18 +26,19 @@ export function command(seq,steps) {
     const s=steps[i], start=5+3*i;
     d.setInt8(start,axis(s.forward));
     d.setInt8(start+1,axis(s.right));
-    d.setUint8(start+2,+s.brake | (+s.fourHigh << 1) | (+s.handbrake << 3));
+    d.setUint8(start+2,+s.brake | (+s.fourHigh << 1) | (+s.handbrake << 3) | (+s.lowRange << 2) | (+s.reel << 4));
   }
   return d.buffer;
 }
 
-export function readCommand(d) {
+export function readCommand(d,trail=false) {
   if(d.byteLength!==5+3*BLOCK || d.getUint8(0)!==INPUT)throw Error('input size');
   const steps=[];
   for(let i=5;i<d.byteLength;i+=3){
     const forward=d.getInt8(i),right=d.getInt8(i+1),flags=d.getUint8(i+2);
-    if(forward===-128 || right===-128 || (flags & ~11))throw Error('axis/flags');
-    steps.push({forward:forward/127,right:right/127,brake:!!(flags&1),fourHigh:!!(flags&2),handbrake:!!(flags&8)});
+    if(forward===-128 || right===-128 || (flags & ~(trail?31:11)) || (flags&4)&&!(flags&2))throw Error('axis/flags');
+    steps.push({forward:forward/127,right:right/127,brake:!!(flags&1),fourHigh:!!(flags&2),handbrake:!!(flags&8),
+      ...(trail?{lowRange:!!(flags&4),reel:!!(flags&16)}:{})});
   }
   return {seq:d.getUint32(1,true),steps};
 }

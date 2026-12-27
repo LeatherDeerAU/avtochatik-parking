@@ -2,24 +2,56 @@ import * as T from 'three';
 import {RGBELoader} from './assets/RGBELoader.js';
 import {CAMPUS_GRADE} from './building-plan.js';
 
-const root='./assets/rain/';
+import {asset} from './asset-path.js';
+const rain=name=>asset('rain/'+name);
+function paving(t){
+  t.wrapS=t.wrapT=T.RepeatWrapping;
+  t.repeat.setScalar(3.2);
+  t.anisotropy=4;
+  return t;
+}
+// A compact sky, canopy and ground probe for the forest. The city's street
+// panorama must never appear in the glazing or clearcoat at the quarries.
+function woodlandProbe(renderer){
+  const w=256,h=128,texels=new Float32Array(w*h*4);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const u=i/w*Math.PI*2,v=(j/h-.5)*Math.PI;
+    const y=Math.sin(v),a=.22+.095*Math.sin(7*u)+.07*Math.cos(17*u)+.032*Math.sin(43*u);
+    const high=y>a+.06*Math.sin(u*109);
+    const glint=4*Math.exp(-32*((Math.cos(u)-.32)**2+(y-.59)**2))*Math.max(0,Math.sin(u));
+    const col=high?[.85+glint,1.08+glint,1.38+glint]:y<-.18?[.135,.112,.081]:[.052,.085,.043];
+    texels.set([...col,1],(j*w+i)*4);
+  }
+  const hdr=new T.DataTexture(texels,w,h,T.RGBAFormat,T.FloatType);
+  hdr.needsUpdate=true;
+  const gen=new T.PMREMGenerator(renderer),probe=gen.fromEquirectangular(hdr);
+  gen.dispose();hdr.dispose();
+  return probe.texture;
+}
 export async function atmosphere(renderer,scene){
   const loader=new RGBELoader(), jpg=new T.TextureLoader();
-  const [clouds,street,albedo,normal,rough]=await Promise.all([
-    loader.loadAsync(root+'industrial_sunset_02_puresky_2k.hdr'),
-    loader.loadAsync(root+'modern_evening_street_1k.hdr'),
-    ...['diff','nor_gl','rough'].map(slot=>jpg.loadAsync(root+'asphalt_02_'+slot+'_1k.jpg'))
+  const [clouds,albedo]=await Promise.all([
+    loader.loadAsync(rain('industrial_sunset_02_puresky_2k.hdr')),
+    jpg.loadAsync(rain('asphalt_02_diff_1k.jpg'))
   ]);
-  const pmrem=new T.PMREMGenerator(renderer);
-  scene.environment=pmrem.fromEquirectangular(street).texture;
-  scene.environmentRotation.y=1.86;
-  street.dispose();pmrem.dispose();
   clouds.wrapS=T.RepeatWrapping;
-  albedo.colorSpace=T.SRGBColorSpace;
-  for(const t of [albedo,normal,rough]){
-    t.wrapS=t.wrapT=T.RepeatWrapping;
-    t.repeat.setScalar(3.2);
-    t.anisotropy=4;
+  albedo.colorSpace=T.SRGBColorSpace;paving(albedo);
+  let forest,urban,city;
+  function cityAssets(){
+    return city??=Promise.all([
+      loader.loadAsync(rain('modern_evening_street_1k.hdr')),
+      jpg.loadAsync(rain('asphalt_02_nor_gl_1k.jpg')),
+      jpg.loadAsync(rain('asphalt_02_rough_1k.jpg'))
+    ]).then(([street,normal,rough])=>{
+      const pmrem=new T.PMREMGenerator(renderer);
+      urban=pmrem.fromEquirectangular(street).texture;
+      street.dispose();pmrem.dispose();
+      return {albedo,normal:paving(normal),rough:paving(rough),dusk};
+    }).catch(e=>{city=null;throw e});
+  }
+  function environment(woods){
+    scene.environment=woods?(forest??=woodlandProbe(renderer)):urban;
+    scene.environmentRotation.y=woods?0:1.86;
   }
   const dusk={value:1};
   const sky=new T.Mesh(new T.SphereGeometry(680,32,20),new T.ShaderMaterial({
@@ -45,13 +77,27 @@ export async function atmosphere(renderer,scene){
       }`
   }));
   sky.renderOrder=-10;scene.add(sky);
-  return {sky,dusk,albedo,normal,rough};
+  return {sky,dusk,albedo,cityAssets,environment};
+}
+
+// Use the very same lens shift, reflected eye and frustum for visibility
+// decisions and the wet-road renderer, including portrait screens.
+export const reflectionStrength=camera=>1-T.MathUtils.smoothstep(camera.position.y,7,23);
+export function wetCamera(mirror,camera,forward){
+  mirror.position.copy(camera.position);
+  mirror.position.y=2*CAMPUS_GRADE-camera.position.y;
+  camera.getWorldDirection(forward);forward.y*=-1;
+  mirror.up.set(0,-1,0);
+  mirror.lookAt(forward.add(mirror.position));
+  mirror.projectionMatrix.copy(camera.projectionMatrix);
+  mirror.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+  mirror.updateMatrixWorld();
 }
 
 // One reflected scene for the entire lot. Exclude ground, graphics and
 // sprites from this camera. Screen-space UVs must also follow lens shift.
 export function rainMirror(renderer,scene,camera,materials,weather){
-  const target=new T.WebGLRenderTarget(1024,576,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+  const target=new T.WebGLRenderTarget(768,432,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
   const mirror=new T.PerspectiveCamera(),vp=new T.Matrix4(),forward=new T.Vector3();
   const uniforms={wetScene:{value:target.texture},mirrorVP:{value:vp},wetAmount:{value:1},dusk:weather.dusk};
   camera.layers.enable(2);
@@ -88,10 +134,10 @@ export function rainMirror(renderer,scene,camera,materials,weather){
         #include <roughnessmap_fragment>
         vec2 road=lotPos.xz;
         float wet=field(road*.43)*.49+field(road*1.54)*.28+field(road*5.7)*.15+field(road*29.)*.08;
-        float pool=smoothstep(.485,.635,wet);
-        float rain=wetAmount*(.32+.68*dusk);
-        roughnessFactor=mix(.76,mix(.37,.105,pool),rain);
-        diffuseColor.rgb*=mix(vec3(1.),vec3(.38,.435,.54),rain);
+        float pool=smoothstep(.592,.742,wet);
+        float rain=wetAmount*(.23+.57*dusk);
+        roughnessFactor=mix(.78,mix(.57,.215,pool),rain);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.51,.59),rain);
       `).replace('#include <opaque_fragment>',`
         vec4 coord=mirrorVP*vec4(lotPos,1.);
         vec2 sampleUV=coord.xy/coord.w*.5+.5;
@@ -99,8 +145,8 @@ export function rainMirror(renderer,scene,camera,materials,weather){
         float edge=smoothstep(0.,.032,min(min(sampleUV.x,sampleUV.y),min(1.-sampleUV.x,1.-sampleUV.y)));
         float fresnel=pow(1.-abs(normalize(cameraPosition-lotPos).y),3.);
         vec2 offset=n*vec2(.031,.094)*mix(1.,.16,pool);
-        vec3 reflection=textureLod(wetScene,clamp(sampleUV+offset,.002,.998),mix(2.8,.45,pool)).rgb;
-        float coverage=rain*edge*(.14+.79*pool)*(.12+.78*fresnel);
+        vec3 reflection=textureLod(wetScene,clamp(sampleUV+offset,.002,.998),mix(3.1,.94,pool)).rgb;
+        float coverage=rain*edge*(.056+.66*pool)*(.09+.65*fresnel);
         coverage*=1.-.81*isPaint;
         outgoingLight+=isPaint*vec3(.048,.05,.052);
         outgoingLight=mix(outgoingLight,reflection,coverage);
@@ -108,35 +154,56 @@ export function rainMirror(renderer,scene,camera,materials,weather){
     };
     mat.needsUpdate=true;
   }
-  let last='',triangles=0;
-  return (active,dirty)=>{
-    const strength=active?1-T.MathUtils.smoothstep(camera.position.y,7,23):0;
+  const previous=new T.Matrix4(),lens=new T.Matrix4();
+  let last=false,prepared=false,pending=false,lastTime=-Infinity,lastDusk=-1;
+  return (active,dirty,now=performance.now(),rolling=false)=>{
+    const strength=active?reflectionStrength(camera):0;
     uniforms.wetAmount.value=strength;
-    if(!strength)return 0;
+    if(!strength){lastTime=-Infinity;pending=true;return 0}
     camera.updateMatrixWorld();
-    const key=camera.matrixWorld.elements.concat(camera.projectionMatrix.elements,weather.dusk.value).map(x=>x.toFixed(5)).join(',');
-    if(!dirty&&key===last)return 0;
-    last=key;
-    mirror.position.copy(camera.position);
-    mirror.position.y=2*CAMPUS_GRADE-camera.position.y;
-    camera.getWorldDirection(forward);forward.y*=-1;
-    mirror.up.set(0,-1,0);
-    mirror.lookAt(forward.add(mirror.position));
-    mirror.projectionMatrix.copy(camera.projectionMatrix);
-    mirror.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-    mirror.updateMatrixWorld();
+    const m=camera.matrixWorld.elements,p=previous.elements;
+    const dusk=weather.dusk.value;
+    if(last&&!dirty&&!pending&&lastDusk===dusk&&previous.equals(camera.matrixWorld)&&lens.equals(camera.projectionMatrix))return 0;
+    // Keep the *old* projector with the old texture until the next sample.
+    // Reproject stationary surfaces in world space. A fast pan, teleport,
+    // resize, lighting change or stop must bypass the rolling frame budget.
+    if(rolling&&now>=lastTime&&now-lastTime<32.8&&lastDusk===dusk&&
+       Math.abs(camera.projectionMatrix.elements[5]-lens.elements[5])<.045&&
+       Math.abs(camera.projectionMatrix.elements[0]-lens.elements[0])<.045&&
+       m[8]*p[8]+m[9]*p[9]+m[10]*p[10]>.997&&
+       (m[12]-p[12])**2+(m[13]-p[13])**2+(m[14]-p[14])**2<1.6){
+      pending=true;return 0;
+    }
+    wetCamera(mirror,camera,forward);
     vp.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
     const shadows=renderer.shadowMap.autoUpdate;
     const update=renderer.shadowMap.needsUpdate;
     renderer.shadowMap.needsUpdate=false;
     renderer.shadowMap.autoUpdate=false;
     const bg=renderer.getRenderTarget();
-    renderer.setRenderTarget(target);
-    renderer.render(scene,mirror);
-    triangles=renderer.info.render.triangles;
-    renderer.setRenderTarget(bg);
-    renderer.shadowMap.autoUpdate=shadows;
-    renderer.shadowMap.needsUpdate=update;
-    return triangles;
+    try{
+      renderer.setRenderTarget(target);
+      // The wet pass uses a linear output and different shaders from the
+      // canvas. Queue those links together before the first reflection,
+      // including paint visible only when the driver looks down the road.
+      if(!prepared){
+        renderer.compile(scene,mirror);
+        prepared=true;
+      }
+      renderer.render(scene,mirror);
+      if(!last){
+        // Three r170 defers validation and uniform discovery to first use.
+        // Warm both views once, after submitting the mirror. With a different
+        // program API, leave discovery to the renderer. Keep diagnostics on.
+        for(const program of renderer.info.programs??[])program.getUniforms?.();
+      }
+      previous.copy(camera.matrixWorld);lens.copy(camera.projectionMatrix);
+      last=true;pending=false;lastDusk=dusk;lastTime=now;
+      return renderer.info.render.triangles;
+    }finally{
+      renderer.setRenderTarget(bg);
+      renderer.shadowMap.autoUpdate=shadows;
+      renderer.shadowMap.needsUpdate=update;
+    }
   };
 }

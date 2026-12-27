@@ -24,7 +24,7 @@ export function roadEffects(scene,camera,cars,audio,reducedMotion){
   }
   const translucent={transparent:true,depthWrite:false,toneMapped:false,vertexColors:true};
   const capacity=720,history=new Map();
-  const rear=cars.map(car=>car.wheels.filter(w=>!w.front).map(w=>w.pivot.position));
+  const rear=[];
   const strip=document.createElement('canvas');
   strip.width=64;strip.height=1;
   const g=strip.getContext('2d');
@@ -167,7 +167,8 @@ export function roadEffects(scene,camera,cars,audio,reducedMotion){
     const c=Math.cos(yaw),s=Math.sin(yaw),last=history.get(id);
     const dist=last?Math.hypot(last.x-x,last.z-z):0;
     if(last&&dist<.24&&time-last.at<.12)return;
-    const wheels=rear[model].map(w=>({x:x+c*w.x+s*w.z,z:z+c*w.z-s*w.x,dx:c*.113,dz:-s*.113}));
+    const hubs=rear[model]??=cars[model].wheels.filter(w=>!w.front).map(w=>w.pivot.position);
+    const wheels=hubs.map(w=>({x:x+c*w.x+s*w.z,z:z+c*w.z-s*w.x,dx:c*.113,dz:-s*.113}));
     if(last&&last.model===model&&time-last.at<.2&&dist<3.6){
       for(const [index,w] of wheels.entries()){
         mark(last.wheels[index],w,strength);
@@ -184,7 +185,7 @@ export function roadEffects(scene,camera,cars,audio,reducedMotion){
       history.clear();born.fill(-100);tint.array.fill(0);clouds.length=embers.length=0;marks.visible=dirty=true;
       previousLocation=location;lastSlide=-1;kick=flash=0;edge.hidden=true;
     }
-    if(state.driving){
+    if(state.driving&&location!=='shapki'){
       const car=cars[state.participant].group,{x,z}=car.position;
       trail(0,state.participant,x,z,car.rotation.y,state);
       for(const p of peers)if((x-p.x)**2+(z-p.z)**2<45*45)trail(p.id,p.model,p.x,p.z,p.yaw,p);

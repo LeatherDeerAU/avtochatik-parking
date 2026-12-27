@@ -1,0 +1,203 @@
+# Сборка и проверка Авточатика 2.0
+
+Все команды выполняются из корня проекта. Для игры из Git установи зависимость сервера командой `npm ci --prefix server`. Для запуска готового архива см. [START.md](START.md). Пересборка меняет файлы в `dist`.
+
+## Среда разработчика
+
+Испытано на macOS arm64, Node.js 24.9.0. Сеть для установки зависимостей нужна один раз. В рабочем дереве должны оставаться три самостоятельных файла package-lock. GLB собираются с glTF Transform и Meshoptimizer, карты материалов используют sharp 0.35.5 из того же дерева зависимостей. Vite собирает TypeScript-воркер. Клиент загружает локальный Three.js r170. Версия r188 из лаборатории нужна эксперименту WebGPU.
+
+```sh
+npm ci --prefix server
+npm ci --prefix tooling/v2
+npm ci --prefix model-sources/passat
+node --test tooling/test-*.mjs
+npm run check --prefix server
+npm test --prefix server
+npm run check --prefix tooling/v2
+```
+
+Сетевые тесты используют изолированные локальные порты и тестовую базу в памяти. Запуск с `--practice` оставляет клубные профили в покое. Для локальных нагрузочных испытаний останови лишние тестовые клиенты.
+
+## Петербург и лес
+
+Геометрия берётся из двух локальных сокращённых выгрузок под `tooling/fixtures/jimny-forest`. Описание источников, границ и авторства находится в [CITY-DATA.md](CITY-DATA.md), происхождение визуальных деталей в [CITY-SOURCES.md](CITY-SOURCES.md). Скрипты не обращаются к картографическим сервисам.
+
+```sh
+python3 -B tooling/v2/garden.py
+node tooling/v2/build-district.mjs
+python3 -B tooling/v2/north.py
+node tooling/v2/build-worker.mjs
+node tooling/v2/test-drives.mjs
+node tooling/v2/route-map.mjs
+node tooling/v2/assets.mjs
+```
+
+1. `garden.py` обновляет описание дорог и контуров в `outputs/city` и сведения об источниках. `build-district.mjs` выпускает основу, секции фасадов и таблицу регионов. При изменении старых дорог, спавна и посадок вокруг Бенуа пересобери основу. И клиент, и сервер используют одни и те же препятствия.
+2. `north.py` готовит геометрию Карьера 1. После правок модулей грунта или импортов воркера заново собери воркер. Только файл, указанный в `dist/offroad/worker-path.js`, включается в выпуск.
+3. `test-drives.mjs` едет командами по трём городским маршрутам и записывает траектории в `outputs/v2/runs/traffic-drives`. `route-map.mjs` строит схему с этими траекториями в `dist/route-map.html` и `outputs/v2/map.html`.
+4. После любых изменений двоичных ресурсов выполняй `node tooling/v2/assets.mjs`. Перезапусти тестовый сервер после обновления общих модулей или хешей. Не смешивай сервер и клиент разных версий протокола.
+
+## Автомобили и деревья
+
+Для создания геометрии использован Python 3.13 с модулем bpy 5.3.1. Установи модуль в изолированное окружение этой копии, если хочешь изменить модели. При готовой установке bpy можно задать `PYTHONPATH`. Для проверки готовых GLB Blender не нужен.
+
+```sh
+python3.13 -m pip install --target outputs/after-rain/toolchain 'bpy==5.3.1'
+sh tooling/coachwork/rebuild-4x4.sh
+```
+
+Сценарий пересобирает Pajero Mini и Jimny, опорные точки, материалы, UV, нормали, затенение, KTX2 и все четыре уровня геометрии. Для всех семи машин с GLB используй `sh tooling/coachwork/rebuild-4x4.sh --all`. Triumph строится в клиенте. Папка `tooling/fixtures/fleet-lod-v1` в комплекте разработки содержит ранние варианты для сравнения формы. В игровую сборку они не попадают.
+
+```sh
+mkdir -p outputs/scratch/Blender/config
+HOME="$PWD/outputs/scratch" BLENDER_USER_RESOURCES="$PWD/outputs/scratch/Blender" PYTHONPATH="$PWD/outputs/after-rain/toolchain" python3.13 -B tooling/v2/maple.py
+node tooling/v2/maple.mjs
+node tooling/v2/inspect.mjs rebuilt
+node tooling/v2/shell-check.mjs shell-rebuilt
+node tooling/v2/assets.mjs
+```
+
+В сценарии сборки `distance.mjs` получает исходный меш Blender и создаёт дальние уровни. После него `precision.mjs --apply` один раз сжимает L0, проверяет координаты, площадь, нормали, UV, текстуры, материалы, ступицы и суппорты. Для сравнения с равномерным округлением можно перед этим шагом запустить `node tooling/coachwork/precision.mjs --uniform-test`. Тестовый вариант не меняет игровые модели. Повторный запуск сжатия поверх уже готового L0 блокируется. Чтобы пересобрать LOD, начни с `rebuild-4x4.sh`. После сборки с `--all` в `outputs/precision` останутся обе версии всех семи машин с результатами проверок.
+
+Клён разбит на несущий силуэт и мелкие листья на тех же ветках. Изменяя размеры дерева, заново проверь охватывающую сферу в `dist/street-detail.js`. Для проверки видимости в `tooling/fixtures/maple-r2` сохранена ранняя версия. В странице подменяется только часть про деревья. Для сравнения дальнего плана в `tooling/fixtures/maple-1` сохранены предыдущий клён и его шейдер. Границу перехода проверяет `tooling/test-tree-lod.mjs`.
+
+## Лаборатория
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH="$PWD/outputs/v2/browsers" tooling/v2/node_modules/.bin/playwright install chromium
+PORT=4361 node server/main.ts --practice
+```
+
+Следующие команды выполняются во втором терминале из того же каталога. Chromium использует отдельный профиль. Тесты с двумя видимыми окнами оставь на экране. Закрытое или скрытое окно приостанавливает поездку и снимает трос. Для каждого нового опыта используй отдельное имя каталога. Время проезда в полном сценарии измеряется десятками минут.
+
+```sh
+node tooling/v2/ride-check.mjs ride B ford brick benois
+node tooling/v2/ride-layout.mjs ride-layout B
+node tooling/v2/guide-view.mjs guide B 1280 390 844 360 1440
+FULL=1 node tooling/v2/guide-play.mjs collection B 1280
+node tooling/v2/input-city.mjs controls B
+node tooling/v2/tree-drive.mjs trees B clean
+TREE_ROUTE=shapki node tooling/v2/tree-drive.mjs trees-coast B clean
+node tooling/v2/tree-drive.mjs trees B audit
+node tooling/v2/tree-drive.mjs trees B late
+node tooling/v2/tree-drive.mjs trees B stall
+node tooling/v2/tree-drive.mjs trees B fallback
+for scenario in audit stall late fallback
+do
+  PER_FRAME=1 node tooling/v2/tree-drive.mjs trees-every-frame B "$scenario"
+  TREE_ROUTE=shapki PER_FRAME=1 node tooling/v2/tree-drive.mjs trees-coast B "$scenario"
+done
+node tooling/v2/maple-review.mjs maples 12
+node tooling/v2/weight-check.mjs weight-verified
+node tooling/v2/soil.mjs soil
+node tooling/v2/levels.mjs levels B
+node tooling/v2/texture-check.mjs textures
+node tooling/v2/stream-check.mjs stream
+node tooling/v2/club-drive.mjs club all
+node tooling/v2/convoy.mjs convoy
+node tooling/v2/coop.mjs pair B windows
+node tooling/v2/paired-touch.mjs touch
+node tooling/v2/paired-touch.mjs touch-small compact
+node tooling/network/bench-expedition.mjs
+```
+
+С `PER_FRAME=1` стенд читает фактические параметры шейдера при каждой отрисовке, проверяет близкие стволы и кроны, учитывает как появление, так и удаление. Диагностика сама занимает время. Для замера скорости используй отдельный режим `clean`.
+
+`bridge.mjs` добавляет наблюдение при перехвате ответов в изолированном тестовом браузере. Вход с кэшем измеряется отдельно без этого перехвата. Для сравнения версий запусти из независимой распакованной копии `before.zip` второй сервер на 4360 с `--practice`. Не запускай другие трёхмерные тесты одновременно с замерами. Оставь исходные `inputs.json` неизменными для повторного сравнения.
+
+```sh
+node tooling/v2/quick.mjs quick AB
+node tooling/v2/bench.mjs reference AA 21
+node tooling/v2/bench.mjs drive ABABAB 21
+REPLAY=reference node tooling/v2/bench.mjs camera BABABA 21
+PROFILE=1 REPLAY=reference node tooling/v2/bench.mjs gpu ABABAB 21
+PROFILE=1 node tooling/v2/bench.mjs gpu-auto BABABA 21
+PROFILE=1 node tooling/v2/bench.mjs verify-gpu-auto ABABAB 21 feodo benois ridge ford peat
+PROFILE=1 REPLAY=reference node tooling/v2/bench.mjs verify-gpu BABABA 21 feodo benois ridge ford peat
+CPU=1 REPLAY=reference node tooling/v2/bench.mjs cpu AB 21 peat ford benois
+node tooling/v2/layers.mjs layers reference
+node tooling/v2/entry.mjs entry BABABA peat benois
+node tooling/v2/entry-profile.mjs entry-profile ABABAB peat benois
+SEATS=fast,wait node tooling/v2/seat.mjs seat-A A 3 native
+node tooling/v2/seat.mjs seat-B B 3 native
+PROBE=1 TRACE=1 node tooling/v2/seat.mjs seat-profile B 2 live
+TIMELINE=full SEATS=lesson node tooling/v2/seat.mjs seat-events B 1 native
+node tooling/v2/travel.mjs travel BA
+node tooling/v2/wire.mjs wire ABABAB
+node tooling/v2/review.mjs views AB
+node tooling/v2/portraits.mjs paint ABP
+node tooling/v2/horizon.mjs horizon live
+node tooling/v2/visitor-review.mjs visitors live
+PAIR_ARCHIVE=1 node tooling/v2/pair-bench.mjs pair-bench ABABAB
+node tooling/v2/street-run.mjs long B garden clean 3
+```
+
+В парном тесте с `PAIR_ARCHIVE=1` запусти распакованную 2.0 на 4363. Без флага B использует 4361. Окна с тестовыми профилями и сервер на отдельном порту позволяют оставить личную тренировку на 4361.
+
+В `seat.mjs` вариант `native` оставляет ответы игры, кэш и WebGL без изменений. Проверяются ранняя посадка по E, посадка после паузы и кнопка «На старт» в первой поездке. Вариант `live` с PROBE и TRACE применяется отдельно для диагностики рендера. Чтобы увидеть разницу от подготовки программ для отражения, при наличии копии прежнего rain.js укажи её путь в `RAIN_REFERENCE` и запусти `node tooling/v2/garage-review.mjs wet-frames`. Сверяются семь пар PNG, в том числе за рулём. Для сравнения статичных объектов аналогично можно указать `CAMPUS_REFERENCE` с адресом предыдущего `benois-campus.js`. Задавай только один из двух путей за запуск. Перед объединением форм `batchCampus` проверяет типы атрибутов. Для цветных и нестандартных материалов остаётся исходная процедура. Тест `tooling/test-batches.mjs` сверяет развёрнутые треугольники и переход на 32-битные индексы.
+
+Сырые данные попадут в `outputs/v2/runs`. Для короткого теста `quick.mjs` удерживается W. На броде выполняется короткое подруливание D к отмели. `layers.mjs` воспроизводит камеру из `reference` и измеряет одну перемену за раз. Серия включает 30 заездов, отрисовка изменяется только внутри тестового браузера. Захват кадров, диагностический прогон и чистые интервалы кадров разделены. Чтобы проверить полноэкранный вариант, перед командой bench.mjs задай `BENCH_SCREEN=1728x1117`. Порядок задаётся буквами версий. Новый прогон сохраняй под новым именем, поскольку повторный запуск bench.mjs продолжает незавершённую серию. Режим REPLAY подставляет только траекторию камеры. Физика автомобиля продолжает получать исходный ввод. Вычисляемые времена, скриншоты, положение сетевых машин и сжатые файлы Blender могут отличаться между запусками.
+
+После полной пересборки парка `node tooling/v2/accuracy.mjs accuracy live` сравнит в браузере модели до и после сжатия в пяти ракурсах. Снимки проверяют материал и сборку автомобиля, включая колёса. В `horizon.mjs` предыдущий и новый клён снимаются в одинаковых условиях, затем в четырёх видах повторяется отрисовка со всеми треугольниками и тенями. Для запуска нужен завершённый прогон `reference` из блока выше.
+
+Для записи видео убери другие клиенты с порта 4361. Запись берётся из canvas, без интерфейса и звука. Используй браузер с MediaRecorder, поддерживающим H.264 или VP9.
+
+```sh
+SAVE_ROUTE=1 node tooling/v2/tree-drive.mjs verify
+node tooling/v2/reel.mjs reels B north peat metal
+ROADSIDE=1 node tooling/v2/river-pair.mjs river-film
+node tooling/v2/replay-clips.mjs replayed reels river-film
+```
+
+Сценарий `river-pair.mjs` создаёт свою тестовую комнату в памяти. Два водителя едут у Невы. Лабораторная камера на обочине следит за сетевой копией белого Mini. В записи проверяется последовательность переходов L3 → L2 → L1 → L0 и обратное удаление. Обычный проезд со штатными камерами и контрольными кадрами — `node tooling/v2/river-pair.mjs river`.
+
+Сценарий `replay-clips.mjs` сверяет SHA-256 четырёх видео и проигрывает их в другом экземпляре браузера с нормальной скоростью. Предыдущую запись можно проверить отдельно. Например, `node tooling/v2/replay-clips.mjs replayed reels river-film north`. В папке `outputs/v2/runs/replayed` сохраняются счётчики декодирования, время показанных кадров и снимки выбранных моментов. Эти показатели относятся к воспроизведению записи. В замерах времени кадра игры они не используются.
+
+Для обновления обложек запусти `node tooling/v2/route-covers.mjs`, затем `node tooling/v2/assets.mjs`. Нужен изолированный тренировочный сервер на 4361 без посторонних игроков. Снимки для двух совместных вариантов делаются с двумя настоящими сетевыми машинами. Их композиция немного меняется от запуска к запуску.
+
+## Выпуск
+
+```sh
+python3 -B tooling/package-game.py
+python3 -B tooling/package-sources.py
+python3 -B tooling/v2/verify-kit.py game unpacked
+python3 -B tooling/v2/verify-kit.py sources unpacked-sources
+```
+
+В `outputs/v2` появятся `avtochatik-v2.zip`, `sources-v2.tgz` и файлы с SHA-256. Упаковщики работают по списку и перечитывают каждый записанный файл. Для проверочной распаковки укажи свободные имена каталогов рядом с архивами. При повторном запуске выбери другие имена. Запуск и проверка распакованной игры выполняются из новой папки, без установки пакетов. Игровая сборка использует готовые миниатюры, их повторное фотографирование для упаковки не требуется.
+
+Проверь распакованную игру отдельным процессом. Из каталога исходников можно открыть новое окно терминала и выполнить в нём
+
+```sh
+cd outputs/v2/unpacked/avtochatik-v2
+PORT=4363 node server/main.ts --practice
+```
+
+В терминале с исходниками последовательно выполни команды ниже. `kit-check.mjs` сверяет содержимое каждого ресурса и управляет интерфейсом без модификации кода в браузере. В остальных сценариях работает лабораторное наблюдение. `extra-goal.mjs` возвращает машину на трассу кнопкой после старта в Бенуа и намеренно задерживает спринт, затем запускает оба дополнительных задания с финиша по кнопке «Ещё цель». Проверяет пять размеров сенсорного экрана в Chromium. Сценарий `pathways.mjs` без подмены ответов проверяет выбор первой пятёрки с клавиатуры, вход по ссылкам всех 22 поездок, три режима привода обеих машин на старте «Грязь», приглашение в колонну и роли Mini и Jimny в спасении. Для `collection-release` понадобится около 50 минут. Убери остальные клиенты с порта 4363 перед каждым сценарием.
+
+```sh
+node tooling/v2/kit-check.mjs packaged
+node tooling/v2/coop.mjs packaged-coop C windows
+node tooling/v2/returning.mjs returning C
+node tooling/v2/extra-goal.mjs more-goals C
+node tooling/v2/route-fit.mjs route-fit C
+node tooling/v2/pathways.mjs pathways C
+node tooling/v2/pocket.mjs pocket C
+FULL=1 node tooling/v2/guide-play.mjs collection-release C 1280
+```
+
+Тест задержки использует отдельный локальный прокси на 4362 и уже запущенную тренировку на 4361. Нагрузочные сценарии поднимают собственные комнаты. В `crossing-room.mjs` девять ботов ездят по городу, десять по Шапкам. Двадцатый клиент в Chromium десять раз меняет локацию и затем выходит в гараж. Сценарий проверяет состав каждой комнаты, закрытие соединений, число пользователей и отсутствие перезагрузок страницы.
+
+Ещё одна временная комната используется в `storm.mjs`. Один водитель застревает в яме, второй меняет погоду через G. Проверяются синхронность влажности и загрязнения кузова, отмена попытки при смене погоды, пауза до новой смены и смывание грязи в броде. В торфе подаются клавиши, на броде — руль и педали. Для межклиентского сравнения берутся только снимки с одинаковым номером шага.
+
+```sh
+node tooling/v2/latency.mjs delay-city B city
+node tooling/v2/latency.mjs delay-wood B forest
+node tooling/network/bench-expedition.mjs --reference
+node tooling/network/bench-expedition.mjs
+node tooling/network/bench-expedition.mjs --timber
+node tooling/v2/traffic-lab.mjs traffic
+node tooling/v2/crossing-room.mjs crossing-room
+node tooling/v2/storm.mjs storm
+```
+

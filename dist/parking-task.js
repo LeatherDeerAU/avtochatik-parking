@@ -44,19 +44,29 @@ export function parkingTask(scene,camera){
     until=performance.now()+4500;
     if((key==='parking'&&!reverse)||unlocked?.includes('reverse')){reverse=false;group.visible=false;completed=true;}
   }
-  function update(session,own){
-    if(!session.driver||!session.bay)return;
-    const now=performance.now();
-    bay=session.bay;
-    const distance=Math.hypot(own.x-bay.x,own.z-bay.z);
-    group.visible=!completed&&distance<75;
+  function preview(place,own){
+    bay=place;
+    const distance=Math.hypot(own.x-place.x,own.z-place.z);
+    group.visible=distance<75;
     if(group.visible){
       group.position.set(bay.x,0,bay.z);
       group.rotation.y=bay.yaw;
       sign.visible=distance>3;
       sign.scale.setScalar(Math.max(.9,distance*.065));
-      sign.position.y=2.65+.08*Math.sin(now*.004);
+      sign.position.y=2.65+.08*Math.sin(performance.now()*.004);
     }
+  }
+  function update(session,own){
+    if(!session.driver||!session.bay)return;
+    const now=performance.now();
+    if(session.launch==='garage'){
+      group.visible=false;
+      if(now>=until)panel.hidden=true;
+      return;
+    }
+    bay=session.bay;
+    const distance=Math.hypot(own.x-bay.x,own.z-bay.z);
+    if(!completed)preview(bay,own);else group.visible=false;
     if(now<until)return;
     panel.hidden=true;
     if(session.launch==='brick'&&!session.brickDone){
@@ -91,5 +101,5 @@ export function parkingTask(scene,camera){
     ctx.fillStyle='#c2ff59';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('P',0,5);
     ctx.restore();
   }
-  return {update,award,clear,draw,begin(key){reverse=key==='reverse';}};
+  return {update,award,preview,clear,draw,begin(key){reverse=key==='reverse';}};
 }

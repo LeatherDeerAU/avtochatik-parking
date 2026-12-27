@@ -8,6 +8,8 @@ export const profiles = {
     pickup:.108, shiftTime:.23, cut:.63, engineDrag:.86, stopG:.97},
   jimny:  {layout:'2H', base:2.25, front:.53, height:.74, grip:.81, launch:3.85, wattsKg:54, limit:6200, gears:[38,70,105,143,166], lock:.59, cylinders:4,
     pickup:.152, shiftTime:.31, cut:.73, engineDrag:.94, stopG:.81},
+  pajero: {layout:'2H', base:2.28, front:.55, height:.67, grip:.79, launch:3.37, wattsKg:39, limit:6750, gears:[44,80,121,147], lock:.551, cylinders:4,
+    pickup:.18, shiftTime:.36, cut:.59, engineDrag:.89, stopG:.797},
   passat: {layout:'FWD', base:2.71, front:.60, height:.53, grip:.91, launch:4.85, wattsKg:76, limit:6300, gears:[51,86,129,169,208,239], lock:.53, cylinders:4,
     pickup:.135, shiftTime:.17, cut:.31, engineDrag:.66, stopG:.95},
   bike:   {layout:'RWD', base:1.399, front:.51, height:.56, grip:1.04, launch:10.1, wattsKg:295, limit:12600, gears:[98,136,172,209,239,264], lock:.42, cylinders:3,
@@ -148,7 +150,7 @@ export function stepMotion(s,p,input,dt=stepTime) {
   const rearDrive=request*(1-share)*(1-rearLock)-stop*(1-bias)-rearLoad*p.grip*.85*rearLock;
   const r=tyre(rearAngle,rearLoad,p.grip*(1-.82*rearLock)*(1-.18*powerSlide),rearDrive,9.9,grip);
   const side=f.side*cos+f.drive*sin;
-  const road=.15+speed*speed*(p===profiles.jimny?.00065:.00031);
+  const road=.15+speed*speed*(p.layout==='2H'?.00065:.00031);
   const engine=p.engineDrag*(.38+.96*s.rpm/p.limit);
   const drag=road+(1-s.pedal)*(1-s.brake)*(.42+(engine-.42)*smooth(speed/4));
   const dynamic=clamp((speed-2)/3,0,1);

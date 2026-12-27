@@ -22,12 +22,12 @@ test('tasks remain complete across days, restarts and sprint rollovers',()=>{
   assert.deepEqual(daily.earn(3,all,reset),[]);
   daily.earn(2,all,reset);
   const reopened=openDaily(db);
-  assert.deepEqual(reopened.report(1,reset).rows.map(r=>r.points),[17,17]);
+  assert.deepEqual(reopened.report(1,reset).rows.map(r=>r.points),[20,20]);
   assert.deepEqual(new Set(reopened.report(1,reset+day).done),new Set(all));
   assert.deepEqual(reopened.earn(1,['deploy','deploy'],reset+day),[]);
-  assert.deepEqual(reopened.report(1,reset+day).rows[0],{mine:true,name:'One',points:17,sprintPoints:17});
+  assert.deepEqual(reopened.report(1,reset+day).rows[0],{mine:true,name:'One',points:20,sprintPoints:20});
   assert.deepEqual(reopened.earn(1,all,reset+14*day),[]);
-  assert.deepEqual(reopened.report(1,reset+14*day).rows[0],{mine:true,name:'One',points:17,sprintPoints:0});
+  assert.deepEqual(reopened.report(1,reset+14*day).rows[0],{mine:true,name:'One',points:20,sprintPoints:0});
   assert.deepEqual(new Set(reopened.completed(1)),new Set(all));
   db.exec('DELETE FROM passes WHERE id=1');
   assert.equal(db.prepare('SELECT count(*) n FROM awards WHERE driver=1').get().n,0);

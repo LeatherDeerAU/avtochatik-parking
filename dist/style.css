@@ -108,7 +108,7 @@ dialog::backdrop{background:#020409b0}
   .driving #garage{bottom:60px!important}
   footer{bottom:12px}
   .hints{margin-top:9px;justify-content:end}
-  .participants{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .participants{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   .participant{padding:1px 2px 5px;font-size:10px}
   .participant img{height:32px}
   .toast{top:109px;width:max-content;max-width:92vw;font-size:10px}
@@ -116,7 +116,7 @@ dialog::backdrop{background:#020409b0}
   .driving .map-card{display:none}
   .mode-pill{bottom:54px}
 }
-@media(max-height:570px){
+@media(max-height:570px) and (min-width:520px){
   header{height:49px}nav{top:0;left:46%;height:49px}
   .brand span,.spec p,.driver,.hints>span,#control-hint{display:none}
   .participant img{height:29px}

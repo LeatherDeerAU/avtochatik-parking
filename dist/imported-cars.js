@@ -32,6 +32,13 @@ export async function loadSwift() {
   return car;
 }
 
+export async function loadPajero(){
+  const car=await loadFleetCar('pajero-h58a');
+  car.group.name='Mitsubishi Pajero Mini H58A';
+  car.wheelRadius=.3305;
+  return car;
+}
+
 export async function loadJimny() {
   const car=await loadFleetCar('jimny-jb74');
   car.group.name='Suzuki Jimny Sierra JB74';

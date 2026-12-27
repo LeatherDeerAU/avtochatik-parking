@@ -84,7 +84,10 @@ export function createBuildingPlans(features){
       }
       hiddenLength+=edge.length-visible.reduce((sum,[a,b])=>sum+b-a,0);
       for(const [part,[a,b]] of visible.entries())if(b-a>.25){
-        const length=b-a,bayCount=Math.max(1,Math.round(length/(plan.kind==='benois'?2.35:3.15)));
+        // The broad parking-facing elevation of Ferrum II has about 26
+        // bays across 68 m. Ferrum I has seven on its narrow 17 m return.
+        const pitch=plan.kind==='benois'?2.35:plan.kind==='ferrum'?(plan.osmId==='864699989'?2.49:2.63):3.15;
+        const length=b-a,bayCount=Math.max(1,Math.round(length/pitch));
         plan.facades.push({...edge,a:mix(edge.a,edge.b,a/edge.length),b:mix(edge.a,edge.b,b/edge.length),length,bayCount,bayWidth:length/bayCount,id:`${plan.id}/wall/${edgeIndex}/${part}`});
       }
     }

@@ -23,14 +23,19 @@ test('closed room, single-use invites, session binding, roster and immediate rev
   }
   async function ride(id,cookie='',failure=0,token='a'.repeat(32)){
     const ws=new WebSocket(lab.url,{headers:{cookie,origin}});
-    const data={ws,frames:0,roster:[],id:0};
+    const data={ws,frames:0,roster:[],id:null,flow:0};
     t.after(()=>ws.terminate());
     ws.on('message',(buf,binary)=>{
       if(binary)data.frames++;
       else{
         const packet=JSON.parse(buf.toString());
         if(packet.drivers)data.roster=packet.drivers;
-        else data.id=packet.id;
+        else if(packet.traffic)data.flow++;
+        else if(packet.v===VERSION){
+          assert.equal(data.id,null);
+          assert(Number.isInteger(packet.id));
+          data.id=packet.id;
+        }
       }
     });
     await once(ws,'open');
@@ -40,7 +45,10 @@ test('closed room, single-use invites, session binding, roster and immediate rev
       assert.equal(data.frames,0);
       assert.deepEqual(data.roster,[]);
     }else{
-      while(!data.frames)await once(ws,'message');
+      // Traffic may arrive in the same socket read as the first snapshot,
+      // or on a subsequent tick. It never replaces the welcome identity.
+      while(!data.frames||!data.flow)await once(ws,'message');
+      assert(Number.isInteger(data.id));
     }
     return data;
   }

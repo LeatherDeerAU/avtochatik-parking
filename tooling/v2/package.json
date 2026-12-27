@@ -1,0 +1,1 @@
+{"name":"avtochatik-v2-lab","private":true,"type":"module","scripts":{"bench":"node bench.mjs","check":"tsc --noEmit"},"dependencies":{"@dimforge/rapier3d-compat":"0.21.0","@types/node":"26.6.12","ktx2-encoder":"0.6.0","playwright":"1.66.1","pngjs":"7.0.0","three":"0.188.0","three170":"npm:three@0.170.0","typescript":"7.1.2","vite":"8.4.6","zstddec":"0.1.0"}}

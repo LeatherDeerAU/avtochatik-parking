@@ -1,0 +1,1 @@
+{"compilerOptions":{"module":"esnext","moduleResolution":"bundler","target":"es2022","strict":true,"noEmit":true,"allowJs":true,"checkJs":false,"skipLibCheck":true,"lib":["es2022","webworker"],"types":[]},"include":["terrain-worker.ts"]}

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const corten = ['#9a5737', '#a6623e', '#87492f', '#955334'].map(color => new THREE.MeshStandardMaterial({ color, roughness: .54, metalness: .43 }));
 const glass = ['#365664', '#2d4c59', '#42636d', '#294753'].map(color => new THREE.MeshStandardMaterial({ color, roughness: .18, metalness: .48 }));
 const frame = new THREE.MeshStandardMaterial({ color: '#807557', roughness: .34, metalness: .7 });
-const topBand = new THREE.MeshStandardMaterial({ color: '#aa8a4d', roughness: .65, metalness: .3 });
+const topBand = new THREE.MeshStandardMaterial({ color: '#e1d3af', roughness: .44, metalness: .31 });
 const roof = new THREE.MeshStandardMaterial({ color: '#666c69', roughness: .9, metalness: .08 });
 const equipment = new THREE.MeshStandardMaterial({ color: '#929994', roughness: .68, metalness: .32 });
 
@@ -95,8 +95,8 @@ export function addFerrumElevation({ group, ring, height, levels, edgeIndex, edg
     }
   }
 
-  const crown = at(length / 2, height - .19, .34);
-  const crownMesh = box(group, [length + .08, .62, .64], topBand, crown);
+  const crown = at(length / 2, height + .6, .48);
+  const crownMesh = box(group, [length + .17, .46, .71], topBand, crown);
   crownMesh.rotation.y = yaw;
 
   if (main) {

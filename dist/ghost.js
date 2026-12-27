@@ -11,6 +11,7 @@ export function challenge(row,{path,splits}){
 
 export function ghostCar(scene,camera,source,target){
   const car=instance(source);
+  car.ghost=true;car.requestLevel=null;
   const fade={value:0};
   const shell=new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:{fade},
@@ -45,7 +46,8 @@ export function ghostCar(scene,camera,source,target){
   });
   // Only the shared GLB geometry survives this clone. Do not edit the garage materials.
   for(const light of car.brakeLights)light.dispose();
-  car.brakeLights=[];
+  for(const light of car.headlights)light.dispose();
+  car.brakeLights=[];car.headlights=[];
   car.group.visible=false;
   addCarLabel(car,target.name,'#54eaff');
   car.label.position.y=source.label.position.y+.12;
@@ -62,7 +64,7 @@ export function ghostCar(scene,camera,source,target){
       THREE.MathUtils.smoothstep(distance,3,6)*(1-THREE.MathUtils.smoothstep(ticks,target.ticks,target.ticks+90));
     car.group.visible=fade.value>.01&&distance<110;
     lamp.opacity=(s.brake>.07?.96:.32)*fade.value;
-    detailLevel(car,distance,false,true);
+    detailLevel(car,distance,false,true,camera);
     const w=Math.min(5,distance*.15);
     car.label.visible=distance<48;
     car.label.scale.set(w,w*.28125,1);

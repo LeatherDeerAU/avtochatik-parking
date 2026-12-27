@@ -1,3 +1,4 @@
+import {blocks,districtWays,layDistrict,furnishDistrict} from './feodosiyskaya.js';
 import {factories,streets} from './assets/polustrovo.js';
 import {extendedWays,riverRoads,riverfront} from './polustrovo.js';
 import * as THREE from 'three';
@@ -10,12 +11,61 @@ import { addBenoisElevation, addBenoisRoof } from './benois-architecture.js?v=20
 import { addFerrumElevation, addFerrumRoof } from './ferrum-architecture.js?v=20261214b';
 import { addSportsCourts } from './sports-courts.js?v=3';
 import { mergeSurfaceRings, subtractSurfaceRegions, createCrossingMarkings } from './surface-layout.js';
+import { campusLandmarks } from './campus-landmarks.js';
 import { addCampusCanopy } from './campus-canopies.js';
 import { createBuildingPlans, CAMPUS_GRADE } from './building-plan.js';
 
+// Static opaque campus parts have a single UV set and flat Float32
+// attributes. Write the transformed vertices directly into the final
+// arrays. Shared source vertices keep their indices and UV seams.
+export function batchCampus(meshes){
+  let count=0,vertices=0,indexed=false;
+  for(const {geometry:g} of meshes){
+    const a=g.attributes;
+    if(Object.keys(a).length!==3||!a.position||!a.normal||!a.uv||
+       a.position.itemSize!==3||a.normal.itemSize!==3||a.uv.itemSize!==2||
+       Object.keys(g.morphAttributes).length||Object.values(a).some(x=>
+         x.count!==a.position.count||x.isInterleavedBufferAttribute||x.normalized||!(x.array instanceof Float32Array))){
+      return mergeGeometries(meshes.map(m=>{
+        const baked=m.geometry.clone().applyMatrix4(m.matrixWorld);
+        return baked.index?baked.toNonIndexed():baked;
+      }),false);
+    }
+    vertices+=a.position.count;
+    indexed ||= !!g.index;
+    count+=g.index?.count??a.position.count;
+  }
+  const position=new Float32Array(vertices*3),normal=new Float32Array(vertices*3),uv=new Float32Array(vertices*2);
+  const index=!indexed?null:vertices>65535?new Uint32Array(count):new Uint16Array(count);
+  const v=new THREE.Vector3(),n=new THREE.Matrix3();
+  let first=0,cursor=0;
+  for(const {geometry:g,matrixWorld:m} of meshes){
+    const a=g.attributes,points=a.position.count;
+    n.getNormalMatrix(m);
+    for(let i=0;i<points;i++){
+      const target=(first+i)*3;
+      v.fromBufferAttribute(a.position,i).applyMatrix4(m).toArray(position,target);
+      v.fromBufferAttribute(a.normal,i).applyNormalMatrix(n).toArray(normal,target);
+    }
+    uv.set(a.uv.array,first*2);
+    if(index){
+      if(g.index)for(const id of g.index.array)index[cursor++]=first+id;
+      else for(let j=0;j<points;j++)index[cursor++]=first+j;
+    }
+    first+=points;
+  }
+  const merged=new THREE.BufferGeometry();
+  merged.setAttribute('position',new THREE.BufferAttribute(position,3));
+  merged.setAttribute('normal',new THREE.BufferAttribute(normal,3));
+  merged.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  if(index)merged.setIndex(new THREE.BufferAttribute(index,1));
+  return merged;
+}
+
+
 // Geographic outlines are OSM data (ODbL). Facades and landscaping are original,
 // approximate game scenery; photographs and map tiles are not used as textures.
-export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltTexture,facadeTexture,vehicleCount=4}) {
+export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltTexture,facadeTexture,vehicleCount=4,neighbourhood}) {
   const group=new THREE.Group(); group.name='Бенуа · вся территория';
   const colliders=[], lamps=[], mapFeatures=[], parkingSpots=[];
   const origin=[30.40495,59.95935], heading=Math.PI/6;
@@ -38,6 +88,7 @@ export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltText
   const tags=f=>f.properties.tags||{};
   const buildingFeatures=features.filter(f=>tags(f).building&&tags(f).building!=='no');
   const buildingPlans=createBuildingPlans([...buildingFeatures,...factories]);
+  const districtPlans=createBuildingPlans(blocks);
   const parkings=features.filter(f=>tags(f).amenity==='parking').flatMap(polygons).map(p=>p[0]);
   const parks=features.filter(f=>['park','garden'].includes(tags(f).leisure)||['grass','forest','recreation_ground'].includes(tags(f).landuse)||['wood','scrub','grassland'].includes(tags(f).natural)).flatMap(polygons).map(p=>p[0]);
   const waters=features.filter(f=>tags(f).natural==='water'||tags(f).water).flatMap(polygons).map(p=>p[0]);
@@ -93,7 +144,9 @@ export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltText
     mesh.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);mesh.castShadow=false;return mesh;
   }
   const linePoints=(a,b,step)=>{const len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.floor(len/step);return Array.from({length:n},(_,i)=>[a[0]+(b[0]-a[0])*(i+.5)/n,a[1]+(b[1]-a[1])*(i+.5)/n]);};
-  for(const ring of parks){polygon(ring,lawn,.075);mapFeatures.push({kind:'park',ring});}
+  const parkCut=features.find(f=>Number(f.properties.osmId)===374105919);
+  const oldGarden=parkCut&&polygons(parkCut)[0]?.[0];
+  for(const ring of parks){if(neighbourhood&&ring===oldGarden)continue;polygon(ring,lawn,.075);mapFeatures.push({kind:'park',ring});}
   for(const ring of parkings){polygon(ring,asphalt);mapFeatures.push({kind:'parking',ring});}
   for(const feature of features){
     const t=tags(feature);
@@ -102,6 +155,7 @@ export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltText
     const crossing=walk&&t.footway==='crossing';
     const width=Number.parseFloat(t.width)|| (walk?2.6:t.service==='parking_aisle'?5.5:['primary','secondary','tertiary'].includes(t.highway)?10:6.5);
     for(const line of lines(feature)){
+      if(districtWays.has(Number(feature.properties.osmId))||neighbourhood?.replace.has(Number(feature.properties.osmId)))continue;
       roads.push({id:feature.properties.osmId,line,width,walk,crossing,tags:t});
       if(extendedWays.has(Number(feature.properties.osmId)))continue;
       mapFeatures.push({kind:walk?'path':'road',line,width});
@@ -134,16 +188,21 @@ export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltText
   const crossingMarkings=createCrossingMarkings(roads);
   for(const stripe of crossingMarkings)flatStrip(stripe.a,stripe.b,stripe.width,markings,.109);
   riverRoads({flatStrip,polygon,asphalt,paving,markings,mapFeatures});
-  const asphaltSurfaces=mergeSurfaceRings(asphaltRings);
-  for(const [outer,...holes] of asphaltSurfaces){
-    const mesh=drawPolygon(outer,asphalt,.105,holes);mesh.name='Unified campus asphalt';
+  const outerParking=layDistrict({polygon,flatStrip,asphalt,paving,markings,mapFeatures});
+  // Baking the district uses exactly these campus polygons. The browser
+  // reuses the triangulated union, including shared edges across cell borders.
+  let asphaltSurfaces,sidewalkSurfaces,shoulderSurfaces;
+  if(!neighbourhood?.baked){
+    neighbourhood?.pave?.({asphaltRings,sidewalkRings,shoulderRings});
+    asphaltSurfaces=mergeSurfaceRings(asphaltRings);
+    sidewalkSurfaces=subtractSurfaceRegions(mergeSurfaceRings(sidewalkRings),asphaltSurfaces);
+    shoulderSurfaces=subtractSurfaceRegions(mergeSurfaceRings(shoulderRings),asphaltSurfaces);
+    if(!neighbourhood?.pave){
+      for(const [outer,...holes] of asphaltSurfaces)drawPolygon(outer,asphalt,.105,holes).name='Unified campus asphalt';
+      for(const [outer,...holes] of sidewalkSurfaces)drawPolygon(outer,paving,.18,holes);
+      for(const [outer,...holes] of shoulderSurfaces)drawPolygon(outer,paving,.09,holes);
+    }
   }
-  // Untagged OSM footpaths can cross driveways. Clip raised paving at the
-  // carriageway, so they cannot draw pale strips or triangles across asphalt.
-  const sidewalkSurfaces=subtractSurfaceRegions(mergeSurfaceRings(sidewalkRings),asphaltSurfaces);
-  const shoulderSurfaces=subtractSurfaceRegions(mergeSurfaceRings(shoulderRings),asphaltSurfaces);
-  for(const [outer,...holes] of sidewalkSurfaces)drawPolygon(outer,paving,.18,holes);
-  for(const [outer,...holes] of shoulderSurfaces)drawPolygon(outer,paving,.09,holes);
   for(const ring of waters){polygon(ring,material('#609a98',.25,.22),.035);colliders.push({polygon:ring});mapFeatures.push({kind:'water',ring});}
 
   const parkingPlan=createParkingLayout({roads,parkings,buildings:buildingRings});
@@ -173,9 +232,9 @@ export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltText
     }
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
   }
-  for(const plan of buildingPlans){
+  for(const plan of [...buildingPlans,...districtPlans]){
     const {tags:t,levels,height,outer:ring,holes}=plan,benois=plan.kind==='benois',ferrum=plan.kind==='ferrum';
-    const tint=benois?'#2e4348':ferrum?'#243b45':/brick/.test(t['building:material']||'')?'#a76e51':['#bdc2b5','#c1bba3','#a3afa7','#9b7d68'][Math.floor(random()*4)];
+    const tint=benois?'#2e4348':ferrum?'#243b45':/brick/.test(t['building:material']||'')?'#a76e51':['#bdc2b5','#c1bba3','#a3afa7','#9b7d68'][districtPlans.includes(plan)?Number(plan.osmId)%4:Math.floor(random()*4)];
       if(plan.kind==='canopy'){
         const busStop=plan.osmId==='1067792743';
         addCampusCanopy({group,ring,busStop,box,sign,material,colliders});
@@ -308,6 +367,9 @@ export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltText
     const p=treePositions[i];
     if(p[0]<-100&&streets.some(({line,lanes})=>line.some((q,j)=>j&&segmentDistance(p,line[j-1],q)<Math.max(3.25,lanes*1.75)+1.2)))treePositions.splice(i,1);
   }
+  furnishDistrict({group,box,cylinder,sign,material,colliders,lights,lampGlow,treePositions,clearOfObjects});
+  neighbourhood?.plants?.(treePositions);
+  if(neighbourhood?.baked)campusLandmarks({group,box,cylinder,material,treePositions,colliders});
   for(const [x,z] of treePositions)colliders.push({x,z,radius:.28});
 
   for(const feature of features){
@@ -317,24 +379,44 @@ export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltText
     cylinder(group,.045,.075,5,'#3e5753',x,2.5,z,8);box(group,.75,.1,.22,'#3e5753',x+.28,5,z);box(group,.6,.03,.15,lampGlow,x+.28,4.94,z);
     colliders.push({x,z,radius:.18});
   }
+  neighbourhood?.populate?.({mapFeatures,colliders,lights});
   lamps.push({glow:lampGlow,pools:lightPools(group,lights)});
   const selected=selectMeetingBays(parkingSpots,vehicleCount);
   const ferrumBays=selectMeetingBays(parkingSpots,vehicleCount,[145,-50]);
-  const visitors=parkVisitors(group,parkingSpots,[...selected,...ferrumBays],colliders);
+  const northBays=selectMeetingBays(outerParking.bays,vehicleCount,[160,-485]);
+  const parking=parkVisitors(group,[...parkingSpots,...outerParking.bays],[...selected,...ferrumBays,...northBays],colliders);
+
+  const visitors=parking.vehicles;
 
   // Keep per-frame drawing cheap: merge opaque static meshes by material.
   const batches=new Map(),officeWindows=new Set();group.updateMatrixWorld(true);
   group.traverse(mesh=>{if(!mesh.isMesh||mesh.isInstancedMesh||Array.isArray(mesh.material)||mesh.material.transparent)return;
     if(mesh.material.emissiveMap)officeWindows.add(mesh.material);
-    const geometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
     const key=`${mesh.material.uuid}|${mesh.castShadow}|${mesh.receiveShadow}`;
-    if(!batches.has(key))batches.set(key,{material:mesh.material,castShadow:mesh.castShadow,receiveShadow:mesh.receiveShadow,geometries:[],meshes:[]});
-    const batch=batches.get(key);batch.geometries.push(geometry.index?geometry.toNonIndexed():geometry);batch.meshes.push(mesh);
+    if(!batches.has(key))batches.set(key,{material:mesh.material,castShadow:mesh.castShadow,receiveShadow:mesh.receiveShadow,meshes:[]});
+    batches.get(key).meshes.push(mesh);
   });
+  const consumed=new Set(),parents=new Set(),entryMeshes=[];
   for(const batch of batches.values())if(batch.meshes.length>1){
-    const geometry=mergeGeometries(batch.geometries,false);if(!geometry)continue;
-    const merged=new THREE.Mesh(geometry,batch.material);merged.castShadow=batch.castShadow;merged.receiveShadow=batch.receiveShadow;group.add(merged);batch.meshes.forEach(mesh=>mesh.removeFromParent());
+    const geometry=batchCampus(batch.meshes);if(!geometry)continue;
+    const merged=new THREE.Mesh(geometry,batch.material);merged.castShadow=batch.castShadow;merged.receiveShadow=batch.receiveShadow;group.add(merged);
+    // 32K static position / normal / UV records are already 1 MiB,
+    // before counting indices. The driver can see five of these batches
+    // immediately on leaving the garage.
+    if(geometry.attributes.position.count>=32768)entryMeshes.push(merged);
+    for(const mesh of batch.meshes){consumed.add(mesh);parents.add(mesh.parent)}
   }
+  // Compact the unpublished construction groups once, in stable order.
+  // Removing thousands of temporary children one by one is quadratic.
+  for(const parent of parents){
+    let n=0;
+    for(const child of parent.children){
+      if(consumed.has(child))child.parent=null;
+      else parent.children[n++]=child;
+    }
+    parent.children.length=n;
+  }
+  const stream=neighbourhood?.render?.({group,asphalt,paving,markings,lawn,lampGlow,officeWindows,sign});
   function placement(bays){
     const spawn=bays.map(s=>[s.position[0],CAMPUS_GRADE,s.position[1]]);
     return {spawn,angles:bays.map(s=>s.yaw)};
@@ -343,22 +425,26 @@ export function buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltText
   const site=features.find(f=>String(f.properties.osmId)==='7360394');
   const sitePoints=site?polygons(site).flatMap(p=>p[0]):[[-220,-155],[260,560]];
   const bounds={minX:Math.min(...sitePoints.map(p=>p[0]))-15,maxX:Math.max(...sitePoints.map(p=>p[0]))+15,minZ:Math.min(...sitePoints.map(p=>p[1]))-25,maxZ:Math.max(...sitePoints.map(p=>p[1]))+15};
-  Object.assign(bounds,{minX:-411,minZ:-724,maxZ:211});
+  Object.assign(bounds,neighbourhood?.bounds??{minX:-411,minZ:-724,maxX:570,maxZ:211});
   const mapScale=Math.min(276/(bounds.maxX-bounds.minX),176/(bounds.maxZ-bounds.minZ));
-  return {group,lights,treePositions,wetMaterials:[asphalt,markings],officeWindows,colliders,lamps,waterLines:[],mapFeatures,buildingPlans,spawn,visitors,markings:parkingPlan.markings,angles,limits:bounds,
+  return {group,entryMeshes,lights,treePositions,wetMaterials:[asphalt,markings],officeWindows,colliders,lamps,waterLines:[],mapFeatures,buildingPlans,spawn,visitors,parking,markings:parkingPlan.markings,angles,limits:bounds,
     surfacePlan:{asphalt:asphaltSurfaces,sidewalks:sidewalkSurfaces,shoulders:shoulderSurfaces,crossingMarkings},
     map:{centerX:(bounds.minX+bounds.maxX)/2,centerZ:(bounds.minZ+bounds.maxZ)/2,scale:mapScale},geography:{origin,heading},parkingCount:parkingSpots.length,
-    landmarks:{ferrum:placement(ferrumBays)}};
+    districtPlans,outerParking,stream,landmarks:{garden:neighbourhood?.parking,ferrum:placement(ferrumBays),feodosiyskaya:placement(northBays)}};
 }
 
-export function drawCampusMap(ctx,mapX,mapY,scale,location){
-  const colors={park:'#b0c397',parking:'#d0d5c9',road:'#c4cbbe',path:'#e7e6cf',water:'#95bdb5',building:'#a8ada4',benois:'#5c7978',ferrum:'#9a6b4e',pitch:'#bd9a80',canopy:'#b28d70'};
+export function drawCampusMap(ctx,mapX,mapY,scale,location,labels=true,style={}){
+  const colors={park:'#b0c397',parking:'#d0d5c9',road:'#c4cbbe',path:'#e7e6cf',water:'#95bdb5',building:'#a8ada4',benois:'#5c7978',ferrum:'#9a6b4e',pitch:'#bd9a80',canopy:'#b28d70',...style};
   for(const kind of ['park','water','parking','road','path','pitch','building','benois','ferrum','canopy'])for(const feature of location.mapFeatures){
     if(feature.kind!==kind)continue;ctx.beginPath();const points=feature.ring||feature.line;
     points.forEach((p,i)=>i?ctx.lineTo(mapX(p[0]),mapY(p[1])):ctx.moveTo(mapX(p[0]),mapY(p[1])));
     if(feature.ring){ctx.closePath();for(const hole of feature.holes||[]){hole.forEach((p,i)=>i?ctx.lineTo(mapX(p[0]),mapY(p[1])):ctx.moveTo(mapX(p[0]),mapY(p[1])));ctx.closePath();}ctx.fillStyle=colors[kind];ctx.fill('evenodd');}else{ctx.strokeStyle=colors[kind];ctx.lineWidth=Math.max(.7,feature.width*scale);ctx.stroke();}
   }
+  if(!labels)return;
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 6px Arial';ctx.fillStyle='#33423d';
+  ctx.fillText('ФЕОДОСИЙСКАЯ',mapX(97),mapY(-547));
+  ctx.fillText('ПОЛЮСТРОВСКИЙ',mapX(450),mapY(-378));
+  ctx.fillText('ПИСКАРЁВСКИЙ',mapX(270),mapY(42));
   ctx.fillText('НЕВА',mapX(-283),mapY(-121));
   ctx.fillText('СВЕРДЛОВСКАЯ НАБ.',mapX(-243),mapY(-310));
   for(const feature of location.mapFeatures){

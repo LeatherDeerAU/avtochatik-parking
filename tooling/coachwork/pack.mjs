@@ -48,8 +48,8 @@ for(const n of nodes)for(const p of n.getMesh()?.listPrimitives()||[]){
 }
 console.log({file,bytes:bytes.length,triangles,calls,axles:wheels.map(w=>w.getTranslation())});
 for(const e of check.getRoot().listExtensionsUsed())if(e.extensionName==='EXT_meshopt_compression')e.dispose();
-const validator=require('node:fs').existsSync('outputs/gltf-validator/index.js')
-  ? require('../../outputs/gltf-validator') : require('gltf-validator');
+const validator=require('node:fs').existsSync('tooling/fixtures/gltf-validator/index.js')
+  ? require('../../tooling/fixtures/gltf-validator') : require('gltf-validator');
 const report=await validator.validateBytes(await io.writeBinary(check),{maxIssues:20});
 await writeFile('outputs/coachwork/'+name+'-validation.json',JSON.stringify(report,null,2));
 console.log('validator',report.issues.numErrors,report.issues.numWarnings);

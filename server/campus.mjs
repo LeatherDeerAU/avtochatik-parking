@@ -2,46 +2,15 @@
 // Only collision data and spawn poses survive startup. No meshes, renderer,
 // canvas shim or module resolution hooks are retained in the server process.
 import { fork } from 'node:child_process';
-import { registerHooks } from 'node:module';
 import { carDescriptions } from '../dist/vehicles.js';
 import { vehicleHits } from '../dist/footprint-collision.js';
 import { createTrack } from '../dist/net/motion.js';
 
 async function bake() {
-  const threeURL = new URL('../dist/assets/three.module.js', import.meta.url).href;
-  registerHooks({ resolve(specifier, context, next) {
-    return specifier === 'three' ? {url: threeURL, shortCircuit: true} : next(specifier, context);
-  }});
-  const THREE = await import(threeURL);
-  const { buildBenois } = await import('../dist/benois.js');
-  const noop = () => {};
-  const ctx = new Proxy({createLinearGradient: () => ({addColorStop: noop})}, {
-    get: (target, key) => target[key] ?? noop,
-  });
-  globalThis.document = {createElement: () => ({getContext: () => ctx})};
-  const materials = new Map();
-  function material(color, roughness = .8, metalness = 0) {
-    const key = [color, roughness, metalness].join('|');
-    if (!materials.has(key)) materials.set(key, new THREE.MeshStandardMaterial({color, roughness, metalness}));
-    return materials.get(key);
-  }
-  // These callbacks create decorative objects. Collision shapes are authored
-  // separately by the campus planner, independently of mesh tessellation.
-  function decoration(surface, x, y, z) {
-    const object = new THREE.Object3D();
-    object.material = typeof surface === 'string' ? material(surface) : surface;
-    object.position.set(x, y, z);
-    return object;
-  }
-  const {colliders, limits, spawn, angles, markings} = buildBenois({
-    material, vehicleCount: carDescriptions.length,
-    box: (g, w, h, d, m, x, y, z) => decoration(m, x, y, z),
-    cylinder: (g, a, b, h, m, x, y, z) => decoration(m, x, y, z),
-    sphere: (g, r, m, x, y, z) => decoration(m, x, y, z),
-    sign: (g, t, w, h, x, y, z) => decoration(material('#fff'), x, y, z),
-    asphaltTexture: () => new THREE.Texture(),
-  });
-  return {colliders, limits, spawn, angles, markings};
+  const {planCampus}=await import('./campus-plan.mjs');
+  const {districtCore}=await import('../dist/city/core.js');
+  const {colliders, limits, spawn, angles, markings,landmarks}=await planCampus(districtCore());
+  return {colliders, limits, spawn, angles, markings,garden:landmarks.garden};
 }
 
 function loadCampus() {
@@ -86,7 +55,7 @@ function spawnBays({spawn, angles, markings}, track) {
   return slots;
 }
 
-export let track, spawns, dailyBay, reverseGrid;
+export let track, spawns, dailyBay, reverseGrid, gardenGrid;
 export const riverGrid=Array.from({length:20},(_,i)=>{
   const z=-448+i*5;
   return {x:-246.84+(z+314.9)*.226,z,yaw:Math.atan(.226)};
@@ -102,6 +71,9 @@ if (process.send && process.argv[2] === '--bake-benois') {
   const campus = await loadCampus();
   track = createTrack(campus);
   spawns = spawnBays(campus, track);
+  gardenGrid=campus.garden.entries;
+  if(gardenGrid.some(p=>carDescriptions.some(car=>vehicleHits(p,p.yaw,car,track.blocked))))
+    throw Error('A bay at Orlovsky is blocked');
   const first=spawns[0];
   const across={x:first.x+10.7*Math.sin(first.yaw),z:first.z+10.7*Math.cos(first.yaw)};
   dailyBay=spawns.find(p=>Math.hypot(p.x-across.x,p.z-across.z)<.5);

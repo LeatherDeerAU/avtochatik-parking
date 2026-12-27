@@ -1,3 +1,4 @@
+import {circuit} from './city/itinerary.js';
 // Survey coordinates aligned to the long parking aisles, in metres.
 // The third value is the tangent cutback used to round each corner.
 const bearing=.30698, c=Math.cos(bearing), s=Math.sin(bearing);
@@ -10,7 +11,7 @@ export function clockText(seconds){
   return Math.floor(n/6000)+':'+String(Math.floor(n/100)%60).padStart(2,'0')+'.'+String(n%100).padStart(2,'0');
 }
 
-function course(id,title,description,laps,color,knots,world=false){
+export function course(id,title,description,laps,color,knots,world=false){
   const closed=laps>1;
   const vertices=knots.map(([x,z])=>world?{x,z}:({x:x*c+z*s,z:z*c-x*s}));
   const points=[{...vertices[0],d:0}];
@@ -72,7 +73,8 @@ export const courses=[
     [126,-177],[133,-64,12],[82,-64,12],[6,-65,15],[-85,-68,12],[-134,-68,6],
     [-141,-76,6],[-181,-76,10],[-206,-78,11],[-207,-136,20],[-222.5,-259,36],
     [-271.6,-475,35],[-284,-513,15],[-330,-633]
-  ],true)
+  ],true),
+  course('garden','Сад «Нева»','От Полюстровского через Среднеохтинский и шоссе Революции',1,'#82e68f',circuit('garden'),true)
 ];
 
 // Only the next gate can be crossed. Use a swept segment so a slow frame

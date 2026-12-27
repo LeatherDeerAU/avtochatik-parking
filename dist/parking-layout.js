@@ -11,7 +11,11 @@ const unit=v=>v.map(x=>x/length(v));
 export function pointInRing(p,ring){let yes=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){
   const a=ring[i],b=ring[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;
 }return yes;}
-export function distanceToSegment(p,a,b){const d=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(p,a),d)/(dot(d,d)||1)));return length(sub(p,add(a,d,t)));}
+export function distanceToSegment(p,a,b){
+  const u=b[0]-a[0],v=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*u+(p[1]-a[1])*v)/(u*u+v*v||1)));
+  return Math.hypot(p[0]-(a[0]+u*t),p[1]-(a[1]+v*t));
+}
 function simplify(points,tolerance=.45){
   if(points.length<3)return points;let furthest=0,index=0;
   for(let i=1;i<points.length-1;i++){const d=distanceToSegment(points[i],points[0],points.at(-1));if(d>furthest){furthest=d;index=i;}}
@@ -29,9 +33,38 @@ export function rectanglesOverlap(a,b,tolerance=.025){
 }
 
 export function createParkingLayout({roads,parkings,buildings}){
-  const driving=roads.filter(r=>!r.walk),crossings=roads.filter(r=>r.crossing);
-  const nearRoad=(p,road,margin=0)=>road.line.some((b,i)=>i&&distanceToSegment(p,road.line[i-1],b)<road.width/2+margin);
-  const onCrossing=(p,margin=0)=>crossings.some(r=>nearRoad(p,r,margin));
+  // Use broad bounds only to skip impossible intersections. Keep the
+  // original metric tests for every plausible edge, including crossings.
+  function bounds(points,r=0){
+    let x=Infinity,z=Infinity,X=-Infinity,Z=-Infinity;
+    for(const [a,b] of points){x=Math.min(x,a);z=Math.min(z,b);X=Math.max(X,a);Z=Math.max(Z,b)}
+    return {x:x-r,z:z-r,X:X+r,Z:Z+r};
+  }
+  const contains=(p,b)=>p[0]>=b.x&&p[0]<=b.X&&p[1]>=b.z&&p[1]<=b.Z;
+  function index(records){
+    const cells=new Map(),empty=[];
+    const tile=x=>Math.floor(x/24);
+    for(const item of records)for(let z=tile(item.z);z<=tile(item.Z);z++){
+      for(let x=tile(item.x);x<=tile(item.X);x++){
+        const key=z*8192+x;
+        if(!cells.has(key))cells.set(key,[]);
+        cells.get(key).push(item);
+      }
+    }
+    return p=>cells.get(tile(p[1])*8192+tile(p[0]))||empty;
+  }
+  const rings=list=>index(list.map(r=>({...bounds(r),r})));
+  const lots=rings(parkings),walls=rings(buildings);
+  const inside=(p,list)=>list(p).some(b=>contains(p,b)&&pointInRing(p,b.r));
+  function edges(list){
+    return index(list.flatMap(r=>r.line.slice(1).map((b,i)=>{
+      const a=r.line[i];
+      return {...bounds([a,b],r.width/2+.56),a,b,id:r.id,r:r.width/2};
+    })));
+  }
+  const driving=roads.filter(r=>!r.walk),crossings=edges(roads.filter(r=>r.crossing));
+  const near=(p,list,margin,owner)=>list(p).some(s=>contains(p,s)&&
+    distanceToSegment(p,s.a,s.b)<s.r+(owner&&s.id===owner.id?0:margin));
   const segments=[];
   for(const road of driving.filter(r=>r.tags.service==='parking_aisle')){
     const main=MAIN_AISLES.has(String(road.id)),line=simplify(road.line,main ? .68:.45);
@@ -52,7 +85,8 @@ export function createParkingLayout({roads,parkings,buildings}){
   // Use the same straightened centreline for bay clearance and the aisle itself.
   const corridors=driving.flatMap(road=>MAIN_AISLES.has(String(road.id))
     ?segments.filter(s=>s.road===road).map(s=>({...road,line:[at(s,s.start,s.offset),at(s,s.end,s.offset)]})):[road]);
-  const safe=(p,road)=>parkings.some(r=>pointInRing(p,r))&&!buildings.some(r=>pointInRing(p,r))&&!onCrossing(p,.25)&&!corridors.some(r=>nearRoad(p,r,r.id===road.id?0:.3));
+  const lanes=edges(corridors);
+  const safe=(p,road)=>inside(p,lots)&&!inside(p,walls)&&!near(p,crossings,.25)&&!near(p,lanes,.3,road);
   for(const s of segments)for(const side of [-1,1]){
     // Use the nearest parallel aisle to reserve a median between back-to-back bays.
     const neighbours=segments.filter(o=>o!==s&&dot(s.d,o.d)>.997&&side*(o.offset-s.offset)>9&&side*(o.offset-s.offset)<19&&Math.min(s.end,o.end)-Math.max(s.start,o.start)>8);
@@ -75,8 +109,9 @@ export function createParkingLayout({roads,parkings,buildings}){
     for(let t=Math.ceil((s.start+3.5+width/2)/pitch)*pitch;t+width/2<s.end-3.5;t+=pitch){
       const corners=[at(s,t-width/2,near),at(s,t+width/2,near),at(s,t+width/2,far),at(s,t-width/2,far)];
       if(!sampleEdges(corners).every(p=>safe(p,s.road)))continue;
-      if(bays.some(b=>rectanglesOverlap(corners,b.corners)))continue;
       const position=at(s,t,(near+far)/2);
+      // The longest bay diagonal is hypot(5,2.8) < 6 metres.
+      if(bays.some(b=>Math.abs(position[0]-b.position[0])<6&&Math.abs(position[1]-b.position[1])<6&&rectanglesOverlap(corners,b.corners)))continue;
       bays.push({position,corners,yaw:Math.atan2(-s.n[0]*side,-s.n[1]*side),depth,width,roadId:s.road.id});
       mark(corners[0],corners[3]);mark(corners[1],corners[2]);if(!divider)mark(corners[2],corners[3]);
     }
@@ -90,7 +125,7 @@ export function createParkingLayout({roads,parkings,buildings}){
       let run=null;
       const finish=t=>{if(run!==null&&t-run>2.5)islands.push({a:at(s,run,offset),b:at(s,t,offset),width:.42});run=null;};
       for(let t=start;t<=end;t+=.5){
-        const p=at(s,t,offset),clear=parkings.some(r=>pointInRing(p,r))&&!onCrossing(p,.55)&&!corridors.some(r=>nearRoad(p,r,.5))&&!buildings.some(r=>pointInRing(p,r));
+        const p=at(s,t,offset),clear=inside(p,lots)&&!near(p,crossings,.55)&&!near(p,lanes,.5)&&!inside(p,walls);
         if(clear){if(run===null)run=t;}else finish(t-.5);
       }finish(end);
     }

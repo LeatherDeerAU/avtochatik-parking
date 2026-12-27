@@ -22,6 +22,7 @@ export class Session {
     this.launch=launch;this.onTask=onTask;
     this.driver=driver;
     this.names=new Map();
+    this.convoy=new Set();
     this.model=model;
     this.track=track;
     this.onFallback=onFallback;
@@ -57,7 +58,21 @@ export class Session {
     const ws=this.ws;
     this.ws=null;
     this.client=null;
+    this.convoy.clear();
+    this.onTrafficReset?.();
+    this.onTrailReset?.();
     ws?.close(code);
+  }
+
+  get ready(){
+    return !!this.client?.state&&this.ws?.readyState===WebSocket.OPEN;
+  }
+
+  leaveConvoy(){
+    if(this.launch!=='garage')return;
+    if(this.ready)this.send('{"convoy":false}');
+    this.launch=undefined;
+    this.convoy.clear();this.onRoadFrame=null;
   }
 
   close(){
@@ -91,7 +106,7 @@ export class Session {
     ws.binaryType='arraybuffer';
     ws.onopen=()=>{
       if(this.ws!==ws)return;
-      this.send(JSON.stringify({v:VERSION,model:this.model,token:this.token,driver:this.driver,launch:this.launch}));
+      this.send(JSON.stringify({v:VERSION,model:this.model,token:this.token,driver:this.driver,launch:this.launch,stop:this.track.stop}));
       this.send(clockPacket(performance.now()));
     };
     ws.onclose=e=>{
@@ -118,7 +133,13 @@ export class Session {
         if(typeof data==='string'){
           if(data.length>2048)throw Error();
           const message=JSON.parse(data);
+          if(message.convoy){
+            if(this.launch==='garage')this.convoy=new Set(message.convoy);
+            return;
+          }
+          if(message.traffic){this.onTraffic?.(message.traffic);return}
           if(message.contact)this.onContact?.(message.contact);
+          if(message.trail)this.onTrail?.(message.trail);
           if(message.completed||message.unlocked?.length)this.onTask?.(message);
           if(message.launch){
             const timeline=this.client.timeline;
@@ -130,13 +151,16 @@ export class Session {
           return;
         }
         const d=new DataView(data);
-        if(d.byteLength>MAX_SNAPSHOT)throw Error();
+        if(d.byteLength>(this.track.maxPacket??MAX_SNAPSHOT))throw Error();
         if(d.getUint8(0)===PING){
           this.client.timeline.clock(d.getFloat64(1,true),d.getFloat64(9,true),now);
           return;
         }
-        const frame=readSnapshot(data,this.model);
+        const frame=(this.track.readSnapshot??readSnapshot)(data,this.model);
+        this.onTrailFrame?.(frame);
+        this.onRoadFrame?.(frame);
         this.client.receive(frame,now);
+        this.model=frame.state.model;
         this.last=now;
         this.snaps++;
         this.attempts=0;

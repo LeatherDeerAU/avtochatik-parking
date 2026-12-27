@@ -3,7 +3,7 @@ import { buildBenoisCampus, drawCampusMap } from './benois-campus.js?v=poly1';
 
 // A compact, original game reconstruction, based on the owner's photographs
 // and the publicly linked Polustrovo panorama. No third-party photo textures.
-export function buildBenois({ box, cylinder, sphere, sign, material, asphaltTexture, vehicleCount = 4 }) {
+export function buildBenois({ box, cylinder, sphere, sign, material, asphaltTexture, vehicleCount = 4, neighbourhood }) {
   // Original theatrical silhouettes: layered skirts, cloaks, hats and gold trim.
   function costume(ctx, x, y, size, variant, muted = false) {
     ctx.save();
@@ -157,7 +157,7 @@ export function buildBenois({ box, cylinder, sphere, sign, material, asphaltText
     return {texture,lightMap};
   }
 
-  return buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltTexture,facadeTexture,vehicleCount});
+  return buildBenoisCampus({box,cylinder,sphere,sign,material,asphaltTexture,facadeTexture,vehicleCount,neighbourhood});
 }
 
 export const drawBenoisMap = drawCampusMap;

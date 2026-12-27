@@ -1,0 +1,198 @@
+#trail-enter{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 14px;border:1px solid #d2fcb868;border-radius:8px;font-size:13px;font-weight:800;color:#d4fcba;background:#12261fe8;pointer-events:auto}
+#trail-enter b{font:800 16px Barlow;letter-spacing:1px}
+#trail-enter:hover{background:#324737;color:#fff}
+.driving #trail-enter,.racing #trail-enter,.forest #trail-enter,.forest #club-button,.forest #garage-mode,.forest .participants,.forest nav,.forest #club-shortcuts,.forest #reset-world,body:not(.forest) #trail-tools,body:not(.forest) #trail-info{display:none!important}
+.forest .shade{background:linear-gradient(#05091299,transparent 23%,transparent 73%,#03060bc9)}
+.forest #trail-tools{position:absolute;top:104px;right:var(--edge);display:flex;gap:7px}
+.forest #trail-tools button,#trail-panel button:not(.dialog-close){font-size:13px;font-weight:750;border:1px solid #ffffff36;border-radius:8px;background:#101b1fde;padding:11px 14px}
+.forest #trail-tools button:hover,#trail-panel button:hover{color:#d8ffac;background:#344539}
+.forest #trail-tools button:first-child{color:#d4fcba}
+.forest #trail-tools #trail-scan[aria-pressed=true]{color:#a1f4ff;border-color:#76dfeb;background:#123840ed}
+#trail-info[hidden]{display:none}
+#trail-info{display:block;color:#ffe0a6;margin-top:9px;font-size:11px}
+.forest #layout{border:1px solid #c8efab70;padding:3px 9px;color:#ceffad}
+#trail-panel{width:min(870px,94vw);background:#101f21;max-height:92dvh;overflow:auto}
+#trail-panel h2{margin:0 0 4px;font-size:25px}
+#trail-panel small,#trail-panel p{font-size:12px;color:#b8cac5;line-height:1.55}
+#trail-panel a{color:inherit}
+#trail-panel h3{margin:14px 0 8px;font-size:13px}
+#trail-panel h3:first-child{margin-top:0}
+.trail-columns{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;margin-top:16px}
+#trail-map{width:100%;border-radius:11px;cursor:crosshair;display:block;margin-bottom:6px}
+#trail-panel #trail-routes{display:grid;gap:5px}
+#trail-panel #trail-routes button{text-align:left;color:var(--route);border-left:4px solid}
+#trail-panel #trail-routes button[aria-pressed=true]{background:#ffffff14;border-color:var(--route)}
+#trail-panel #trail-go{background:#c9f49e;color:#152019}
+#trail-panel #trail-stops{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:16px}
+#trail-panel #trail-stops button{padding:7px 10px;font-size:12px}
+#trail-panel #trail-weather{margin-right:5px}
+@media(max-width:760px),(max-aspect-ratio:7/6),(max-height:570px){
+  #trail-enter{gap:5px;font-size:11px;padding:6px 9px;margin-top:6px}
+  #trail-enter b{font-size:13px}
+  .forest #trail-tools{top:68px;right:var(--edge);flex-direction:column;align-items:end}
+  .forest #trail-tools button{padding:7px 10px;font-size:11px}
+  .forest #trail-tools kbd{display:none}
+  .forest .mode-pill{top:145px;bottom:auto}
+  .forest.driving #garage{top:68px;bottom:auto!important;right:auto}
+  .forest.driving .map-card{display:block;top:121px;bottom:auto;padding:6px;font-size:9px}
+  .forest #minimap{width:115px}
+  .forest #trail-info{font-size:10px}
+  .forest .toast{top:auto;bottom:20px}
+  #trail-panel{padding:17px}
+}
+@media(max-width:650px){
+ .trail-columns{grid-template-columns:1fr}
+ #trail-map{max-height:32dvh;object-fit:contain;max-width:32dvh;margin:auto}
+ #trail-panel h2{font-size:17px}
+}
+@media(max-height:520px){
+ .forest #trail-tools{flex-direction:row;right:50%;transform:translateX(50%);top:56px}
+ .forest.driving .map-card{display:none}
+ .forest .mode-pill{top:56px}
+ .forest.driving #garage{top:56px}
+}
+.photo-mode.forest #app #trail-tools,.photo-mode.forest #app .map-card{display:none}
+#district-map{width:100%;margin-top:7px;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:750;color:#efdca2}
+#district-map[hidden]{display:none}
+#district-map[aria-pressed=true]{color:var(--yellow)}
+.ring-map #minimap{width:clamp(196px,27vw,350px)}
+
+/* Trail instruments stay on the edge of the view. */
+body:not(.forest) :is(#recovery,#trail-online,#trail-trial),.forest:not(.driving) :is(#recovery,#trail-trial,#trail-online){display:none}
+.forest :is(#recovery,#trail-online,#trail-trial){position:absolute;border-radius:11px;background:linear-gradient(125deg,#162523ed,#081211e8);border:1px solid #acc6ad44;backdrop-filter:blur(8px)}
+.forest #trail-online{left:var(--edge);top:167px;padding:7px 11px;font-size:11px}
+#trail-online:before{display:inline-block;content:'';height:7px;width:7px;background:#a5bdb4;border-radius:50%;margin-right:7px}
+#trail-online.connected:before{background:#b3f587;box-shadow:0 0 9px #8ded6866}
+#trail-trial{top:22px;padding:10px 15px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;pointer-events:none;white-space:nowrap}
+#trail-trial b{color:#ffd39e;margin-right:12px}
+.forest .toast{top:156px}
+#recovery{top:159px;right:var(--edge);padding:11px 12px;width:fit-content;max-width:342px}
+.winch-top,.winch-actions{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:12px}
+.winch-top{margin-bottom:9px}
+#winch-target{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#winch-distance{font-variant-numeric:tabular-nums;color:#e5cc98;white-space:nowrap}
+.winch-actions button{background:#ffffff10;border:1px solid #ffffff24;padding:7px 8px;border-radius:6px;flex:auto;font-size:11px;white-space:nowrap}
+.winch-actions button:disabled{opacity:.52;cursor:default}
+.winch-actions button:not(:disabled):hover,.winch-actions button[aria-pressed=true]{color:#e2ffc5;border-color:#b6ed94}
+#winch-toggle:not(:disabled){color:#fdd79c}
+#winch-reel{touch-action:none;user-select:none;background:#d4fcba;color:#1c2617;font-weight:800}
+#winch-reel:active{background:#fff}
+#winch-force{background:#05090896;border-radius:4px;overflow:hidden;height:5px;margin-top:8px}
+#winch-force i{display:block;width:100%;height:100%;transform-origin:0 50%;background:#c9f49e}
+#winch-force.loaded i{background:#ff9856}
+#winch-hint:not([hidden]){display:block;font-size:11px;color:#dfede6;margin-top:8px}
+#trail-panel{width:min(918px,95vw);max-height:95dvh;padding:20px 24px;border:1px solid #aebdae4f;background:linear-gradient(135deg,#19312f,#101e21 56%,#101b1c)}
+#trail-panel::backdrop{background:#050e0eb5;backdrop-filter:blur(4px)}
+.trail-columns{grid-template-columns:1fr 1.05fr;margin-top:14px}
+#trail-map{border:1px solid #bad5c751}
+#trail-panel #trail-cars,#trail-tests{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#trail-tests{grid-template-columns:repeat(3,minmax(0,1fr))}
+#trail-panel :is(#trail-cars,#trail-tests) button{text-align:left;padding:9px 11px;font-size:13px}
+#trail-panel :is(#trail-cars,#trail-tests) small{display:block;font-size:10px;font-weight:600;margin-top:3px}
+#trail-panel #trail-cars button[aria-pressed=true]{background:#263e32;border-color:#b7ec8a;color:#d4fcba}
+#trail-panel #trail-tests button{color:#ffc991;background:#332821}
+#trail-panel #trail-tests [data-stop="9"]{color:#96edf3;background:#183338}
+#trail-panel #trail-tests [data-stop="9"][aria-pressed=true]{border-color:#62e0de}
+#trail-panel :is(#trail-tests,#trail-stops) button[aria-pressed=true]{border-color:#ffb36b}
+#trail-panel #trail-stops{margin-bottom:8px}
+#trail-panel #trail-routes button{padding:7px 10px;font-size:12px}
+#trail-panel #trail-trophy{width:100%;margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;text-align:left;background:#372d1f;color:#ffd595;border-left:4px solid #ffb441;font-size:12px;padding:8px 10px}
+#trail-panel #trail-trophy[aria-pressed=true]{border-color:#ffb441}
+#trail-panel #trail-trophy small{font-size:11px;color:#ebce9d;font-weight:600}
+#trail-panel h3{margin:11px 0 7px}
+#trail-panel p{margin:9px 0 0}
+#trail-panel .trail-options{display:flex;gap:6px;margin-top:12px}
+#trail-panel .trail-options button{padding:8px 11px;font-size:12px;margin:0}
+#trail-panel #trail-go{margin-left:auto;background:#cdf5a6;color:#122218}
+#trail-panel #trail-weather:disabled{opacity:.58;cursor:default}
+#trail-copy-note{overflow-wrap:anywhere}
+#trail-panel #trail-join{color:#c6f49b;border-color:#94b582}
+#trail-mates{max-height:112px;overflow:auto;display:grid;gap:4px}
+#trail-mates>div{display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:7px;background:#102123;padding:6px 9px;color:#a6e5ec;font-size:12px}
+#trail-mates>div.ready{background:#233e34;color:#d4fcba}
+#trail-panel #trail-mates button{flex:none;padding:7px 10px;color:#152019;background:#caf497;font-size:11px}
+#trail-panel #trail-mates button:disabled{opacity:.55}
+#trail-mates span{overflow-wrap:anywhere;flex:1}
+#trail-panel #trail-mates .trail-locate{background:#173439;color:#a8f5ff;border-color:#509aa4}
+#trail-panel #trail-mates .trail-locate[aria-pressed=true]{background:#adeefa;color:#162727}
+#trail-pin:not([hidden]){display:flex;align-items:center;width:166px;gap:6px;border-top:1px solid #b6f2ff3b;color:#9cf4ff;font-size:12px;padding-top:7px;margin-top:8px}
+#trail-pin.ready{color:#d3fc9e}
+#trail-pin b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+#trail-pin span{font-variant-numeric:tabular-nums;white-space:nowrap}
+#trail-pin svg{flex:none;width:17px;height:17px}
+#trail-panel button:hover:not(:disabled){filter:brightness(1.25)}
+@media(min-width:761px) and (max-height:809px){
+  #trail-panel{padding:15px 20px}
+  #trail-panel h2{font-size:21px}
+  #trail-map{max-width:min(100%,51dvh);margin:0 auto 4px}
+  #trail-panel .trail-options{margin-top:7px}
+  #trail-panel p{line-height:1.41;margin-top:8px}
+  #trail-panel #trail-stops button{padding:7px}
+  #trail-panel h3{margin:8px 0 6px}
+  .trail-columns{margin-top:10px}
+  #trail-mates{max-height:70px}
+}
+@media(max-width:1160px){
+  #trail-trial{top:auto;bottom:67px;font-size:11px;max-width:40vw;text-align:center;white-space:normal}
+  .forest .toast{top:auto;bottom:122px}
+}
+@media(max-width:760px),(max-aspect-ratio:7/6),(max-height:570px){
+  #trail-online{display:none}
+  #trail-pin:not([hidden]){width:115px;font-size:10px;gap:3px}
+  .forest #trail-tools{flex-direction:row;right:var(--edge);top:68px}
+  #recovery{top:110px;max-width:56vw;padding:8px;right:var(--edge)}
+  .winch-top,.winch-actions,#winch-hint:not([hidden]){font-size:10px;gap:4px}
+  .winch-actions button{font-size:10px;padding:8px 6px}
+  .winch-actions kbd{display:none}
+  .forest .mode-pill{top:auto;bottom:52px}
+  #trail-trial{top:auto;bottom:20px;font-size:11px;padding:7px 11px}
+  .forest.driving .toast{top:auto;bottom:64px;max-width:calc(100vw - 165px - var(--edge)*2);left:var(--edge);transform:none;padding:8px 10px}
+  #trail-panel{padding:16px}
+}
+@media(max-width:650px){
+ .trail-columns{grid-template-columns:1fr;gap:12px}
+ #trail-map{max-height:none;max-width:min(100%,32dvh);height:auto}
+ #trail-panel #trail-go{margin-left:0}
+ #trail-panel .trail-options button{padding:8px;font-size:11px}
+}
+@media(max-height:520px){
+ .forest.driving .map-card:has(#trail-pin:not([hidden])){display:block;top:194px;bottom:auto;width:142px}
+ .forest.driving .map-card :is(#map-title,#minimap){display:none}
+ #trail-pin:not([hidden]){width:100%;margin:0;padding:0;border:0}
+ .forest #trail-tools{top:57px;right:var(--edge);transform:none}
+ .forest.driving .mode-pill{top:103px;right:auto;left:var(--edge);bottom:auto;width:142px}
+ .forest.driving #speed{font-size:25px}
+ .forest.driving .tach{display:none}
+ .forest.driving #trail-info{margin-top:4px}
+ #recovery{top:98px}
+ .forest.driving .toast{bottom:8px;left:18px;max-width:25vw}
+ #trail-trial{bottom:12px}
+}
+@media(max-width:400px){
+ #winch-assist kbd{display:none}
+ .winch-actions button{padding:9px 5px}
+ .forest #recovery{max-width:calc(100vw - 2*var(--edge) - 131px);padding:7px}
+ .forest #enter-car{min-width:80px}
+}
+@media(max-width:515px){
+  .forest #trail-tools{gap:4px}
+  .forest #trail-tools button{font-size:10px;padding:8px 7px}
+  .forest #enter-car{padding:9px 10px;font-size:12px}
+  #trail-panel :is(#trail-cars,#trail-tests) button{padding:9px 7px;font-size:12px}
+  #trail-panel #trail-tests small{line-height:1.35}
+  #trail-trial{white-space:normal;width:max-content;max-width:90vw;text-align:center}
+}
+@media(max-width:365px){
+  #trail-mates>div{flex-wrap:wrap}
+  #trail-mates span{min-width:100%}
+  .forest #trail-tools{max-width:70vw}
+  .forest #trail-tools button{padding:6px;min-height:36px}
+  #trail-panel .trail-options{flex-wrap:wrap}
+}
+
+#trail-tests{grid-template-columns:repeat(2,minmax(0,1fr))}
+#trail-panel #trail-tests [data-stop="10"]{color:#ebd5a5;background:#33301f}
+.trail-service{display:flex;align-items:center;gap:8px;margin:9px 0;color:#bdd2ca;font-size:12px;line-height:1.4}
+#trail-panel .trail-service button{margin-left:auto;color:#f6cb83}
+.trail-options{flex-wrap:wrap}
+@media(pointer:coarse){#trail-panel p kbd{display:none}}

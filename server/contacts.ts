@@ -9,7 +9,7 @@ type Pose={x:number,z:number,yaw:number};
 type Normal={x:number,z:number};
 
 // Relative inertia for contact response. Effective bike mass includes the rider.
-const mass:Record<string,number>={swift:1,jimny:1.13,passat:1.52,bike:.32,golf:1.32,cayman:1.36,univ:1.42};
+const mass:Record<string,number>={swift:1,jimny:1.13,pajero:.98,passat:1.52,bike:.32,golf:1.32,cayman:1.36,univ:1.42};
 export function overlap(a:Pose,model:number,b:State){
   const dx=b.x-a.x,dz=b.z-a.z;
   if(dx*dx+dz*dz>36)return null;
@@ -30,6 +30,7 @@ function apply(s:State,axis:ReturnType<typeof projected>,change:number){
 }
 function displaced(s:State,n:Normal,amount:number,track:Track){
   const p={x:s.x+amount*n.x,z:s.z+amount*n.z};
+  if(track.ground)return track.ground.blocked(p.x,p.z,s.yaw,s.model===7)?null:p;
   return vehicleHits(p,s.yaw,cars[s.model],track.blocked)?null:p;
 }
 

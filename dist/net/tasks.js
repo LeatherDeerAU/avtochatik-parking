@@ -3,7 +3,8 @@ export const tasks=[
   {id:'brick',sp:2,title:'Аэродинамика кирпича',detail:'Разгони Jimny до 100 км/ч на свободной дороге',action:'На Жукова'},
   {id:'owner',sp:5,title:'Сейчас покажу, как надо',detail:'Обгони призрака владельца на его машине',action:'Вызвать'},
   {id:'parking',sp:2,title:'Последнее свободное место',detail:'Припаркуйся в подсвеченном месте на 2 секунды',action:'К месту'},
-  {id:'deploy',sp:5,title:'Вечерний деплой',detail:'Два круга Бенуа без столкновений',action:'Кольцо'}
+  {id:'deploy',sp:5,title:'Вечерний деплой',detail:'Два круга Бенуа без столкновений',action:'Кольцо'},
+  {id:'rescue',sp:3,title:'Своих не бросаем',detail:'Шапки · вытащите машину из торфа вдвоём. Очки получат оба.',action:'В Шапки',cooperative:true}
 ];
 export const taskById=Object.fromEntries(tasks.map(task=>[task.id,task]));
 export const limitKmh=100,holdSeconds=2,deadlineSeconds=35;

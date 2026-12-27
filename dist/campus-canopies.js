@@ -27,7 +27,22 @@ export function addCampusCanopy({group, ring, busStop, box, sign, material, coll
   }
   if(busStop){
     // Corten end walls, glazed rear and an open side facing the bus lane.
-    for(const edge of edges)if(edge.length>2&&edge.length<8)wall(edge.a,edge.b,.18,corten);
+    const seam=material('#582e21',.74,.22),cap=material('#b7764e',.51,.39);
+    for(const {a,b,length} of edges)if(length>2&&length<8){
+      wall(a,b,.18,corten);
+      const side=new THREE.Group();
+      side.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+      side.position.set((a[0]+b[0])*.5,0,(a[1]+b[1])*.5);
+      group.add(side);
+      box(side,length,.105,.198,frame,0,.225,0);
+      box(side,length+.04,.063,.20,seam,0,roofY-.018,0);
+      box(side,length+.05,.045,.205,cap,0,roofY+.27,0);
+      for(let i=1;i<5;i++){
+        const x=length*(i/5-.5);
+        box(side,.018,roofY-.3,.186,seam,x,roofY*.5+.127,0);
+        for(const y of [.39,roofY-.18])box(side,.04,.04,.197,cap,x-.06,y,0);
+      }
+    }
     const glazing=new THREE.MeshStandardMaterial({color:'#afc6c0',roughness:.2,metalness:.1,transparent:true,opacity:.22,depthWrite:false});
     wall(longest.a,longest.b,.05,glazing);
     for(let t=.2;t<longest.length;t+=2.8){
@@ -41,7 +56,7 @@ export function addCampusCanopy({group, ring, busStop, box, sign, material, coll
       const leg=box(group,.09,.40,.4,frame,benchCenter[0]+u[0]*longest.length*t,.38,benchCenter[1]+u[1]*longest.length*t);
       leg.rotation.y=bench.rotation.y;
     }
-    const face=sign(group,'ОСТАНОВКА',3.2,.29,center[0]+n[0]*2.4,roofY+.1,center[1]+n[1]*2.4,{size:60,color:'#e9e5d9'});
+    const face=sign(group,'БИЗНЕС-ПАРК  «ПОЛЮСТРОВО»',5.9,.23,center[0]+n[0]*2.55,roofY+.135,center[1]+n[1]*2.55,{size:70,width:1536,height:96,color:'#f9eddb'});
     face.rotation.y=Math.atan2(n[0],n[1]);
   }else{
     for(const [x,z] of ring.slice(0,-1)){

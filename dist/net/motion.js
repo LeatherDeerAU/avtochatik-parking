@@ -10,6 +10,7 @@ import { carDescriptions } from '../vehicles.js?v=drive1';
 const rigs = {
   swift:  [[-.755, 1.1, .3036], [.755, 1.1, .3036], [-.76, -1.35, .3036], [.76, -1.35, .3036]],
   jimny:  [[-.698, 1.209101, .354], [.698, 1.209101, .354], [-.704, -1.040899, .354], [.704, -1.040899, .354]],
+  pajero: [[.635, 1.145, .3305], [-.635, 1.145, .3305], [.635, -1.135, .3305], [-.635, -1.135, .3305]],
   passat: [[.764694, 1.400291, .321077], [-.762654, 1.400291, .321077], [.769719, -1.310753, .321077], [-.767679, -1.310753, .321077]],
   bike:   [[0, -.7, .3149], [0, .699, .2999]],
   golf:   [[-.729974, 1.230786, .345492], [.729678, 1.230785, .345492], [-.690069, -1.369922, .345492], [.688633, -1.369923, .345492]],
@@ -80,7 +81,8 @@ export function createTrack({colliders, limits}) {
 // before prediction and on the server. Yaw and wheel phases stay unwrapped.
 export function advance(state, input, track) {
   const {car, profile, wheels, offset} = vehicles[state.model];
-  if (profile === profiles.jimny && Math.abs(state.speed) <= .05 && input.fourHigh !== undefined) {
+  if (track.step) return track.step(state,input,wheels);
+  if (profile.layout === '2H' && Math.abs(state.speed) <= .05 && input.fourHigh !== undefined) {
     state.fourHigh = !!input.fourHigh;
   }
   stepMotion(state, profile, input);

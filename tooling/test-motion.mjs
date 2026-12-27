@@ -15,7 +15,7 @@ import { track, spawns } from '../server/campus.mjs';
 function loadWheels(profile) {
   if (profile === 'bike') return createTriumphModel(THREE, {batch: false});
   const names = {swift:'swift-zc33s', jimny:'jimny-jb74', passat:'passat-gt',
-    golf:'golf-gt', cayman:'cayman-gt', univ:'univ-gt'};
+    golf:'golf-gt', cayman:'cayman-gt', univ:'univ-gt', pajero:'pajero-h58a'};
   const data = readFileSync(new URL('../dist/assets/models/'+names[profile]+'.glb', import.meta.url));
   const gltf = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)));
   const roots = gltf.scenes[gltf.scene ?? 0].nodes.map(i => gltf.nodes[i]);
@@ -69,7 +69,7 @@ assert.throws(() => createMotion(-1, origin), RangeError);
 for (const [model, car] of carDescriptions.entries()) {
   const rig = loadWheels(car.profile);
   const state = createMotion(model, origin);
-  const solo = {...origin, spins: [0,0,0,0], fourHigh: car.profile === 'jimny'};
+  const solo = {...origin, spins: [0,0,0,0], fourHigh: profiles[car.profile].layout === '2H'};
   resetMotion(solo);
   let replay = createMotion(model, origin);
   let shifted = false, braked = false;

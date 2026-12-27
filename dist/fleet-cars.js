@@ -1,10 +1,11 @@
+import {asset} from './asset-path.js';
 import * as THREE from 'three';
 import { GLTFLoader } from './assets/GLTFLoader.js';
 import { MeshoptDecoder } from './assets/meshopt_decoder.module.js';
 
 export async function loadFleetCar(filename) {
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(new URL(`./assets/models/${filename}.glb`, import.meta.url).href);
+    .loadAsync(asset('models/'+filename+'.glb'));
   const group = new THREE.Group();
   group.name = scene.name;
   group.add(scene);

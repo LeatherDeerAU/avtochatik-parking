@@ -21,7 +21,7 @@ function routeMap(t){
   return '<svg viewBox="0 0 272 112" aria-hidden="true"><path d="M'+line.map(p=>xy(p).join(' ')).join(' L')+'"/>'+dots+'</svg>';
 }
 
-export function createRaces({scene,camera,cars,state,enter,leave,place,clearInput,contact,club,selectParticipant,startDriveTask,trialTrack,trialInput,renderTrial,renderPeers}){
+export function createRaces({scene,camera,cars,state,enter,leave,place,clearInput,contact,club,selectParticipant,startDriveTask,trialTrack,trialInput,renderTrial,renderPeers,guide}){
   let r=null,selected=0,mode='',lights,held=false;
   const dialog=$('race-dialog'),hud=$('race-hud'),actions=$('race-actions'),content=$('race-content');
   const recordKey=t=>'parking.race.v'+RULES+'.'+t.id+'.'+carDescriptions[state.participant].profile;
@@ -49,7 +49,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     const cards=courses.map((t,i)=>{
       const time=best(t);
       return '<button class="race-card" style="--track:'+t.color+'" aria-pressed="'+(i===selected)+'"><small>0'+(i+1)+'  /  '+
-        (t.closed?'2 круга':'Спринт')+' · '+Math.round(t.total)+' м</small>'+routeMap(t)+'<strong>'+t.title+
+        (t.closed?'2 круга':t.id==='garden'?'1 круг':'Спринт')+' · '+Math.round(t.total)+' м</small>'+routeMap(t)+'<strong>'+t.title+
         '</strong><span>'+(club.id?'Загрузка времён…':'Дуэль · '+(isFinite(time)?clockText(time):'нет заездов'))+'</span></button>';
     }).join('');
     show('menu','Полюстрово   /   '+name,'Ночные гонки',
@@ -99,7 +99,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     show('daily','Авточатик   /   Офисная жизнь','Задания','',
       [['Титулы',career],['В гараж',close],['Обновить',()=>refresh()],['К гонкам',menu]]);
     refresh=dailyBoard({club,content,start:key=>{
-      if(key==='brick'||key==='parking'){
+      if(key==='brick'||key==='parking'||key==='rescue'){
         close();startDriveTask(key);return;
       }
       selected=courses.findIndex(t=>t.id===(key==='standup'?'ferrum':'benois'));
@@ -160,6 +160,28 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     renderPeers([]);
     $('heat-ranks').hidden=true;
   }
+  function wrapUp(id,elapsed,clean,ranked=false){
+    const {message,next,extra}=guide.raceResult({id,elapsed,clean,ranked});
+    if(message){
+      const recap=document.createElement('p');recap.className='trip-recap';
+      recap.textContent=message;
+      if(extra){
+        const goal=document.createElement('button');
+        goal.type='button';goal.dataset.tripChallenge=extra.key;
+        goal.textContent='Ещё цель · '+extra.label+' →';
+        goal.setAttribute('aria-label',goal.textContent+' · '+extra.title);
+        goal.onclick=()=>{exit();guide.open(extra.key)};
+        recap.append(goal);
+      }
+      content.append(recap);
+    }
+    const button=document.createElement('button');
+    button.dataset.tripNext=next?.key||'';
+    button.textContent=next?'Дальше · '+next.title:'Все маршруты';
+    button.onclick=()=>{exit();guide.open(next?.key)};
+    if(guide.key&&next){actions.prepend(button);button.focus({preventScroll:true})}
+    else actions.append(button);
+  }
   function trialResult(result){
     const tag=r.track.title+'   /   '+carDescriptions[state.participant].name;
     const {improved,ticks,best,rank,modelRank,gap}=result;
@@ -179,6 +201,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
       actions.firstChild.textContent='Соло на время';
     }
     raceAwards(content,result,r.track.id);
+    wrapUp(r.track.id,ticks/120,result.clean===true,true);
     if(target){
       const recap=document.createElement('p');
       recap.className='ghost-recap';
@@ -207,7 +230,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     close();
     if(!r)enter();
     const track=courses[selected],foe=state.participant===5?0:5;
-    r={group,track,preview,foe,time:0,d:0,index:0,count:3,rival:0,rivalSpeed:0,rivalTime:0,nitro:2.5,boost:0};
+    r={group,track,preview,foe,clean:true,time:0,d:0,index:0,count:3,rival:0,rivalSpeed:0,rivalTime:0,nitro:2.5,boost:0};
     document.body.classList.add('racing');
     hud.hidden=false;
     $('race-split').hidden=true;
@@ -250,7 +273,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     r.trial?.stop();
     r.ghost?.dispose();
     cars[r.foe].group.visible=true;
-    r=null;
+    r=null;guide.stop();
     lights.hide();hud.hidden=true;
     document.body.classList.remove('racing');
     leave();
@@ -263,7 +286,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     }
     show('pause',r.track.title+'   /   '+clockText(r.time),'Пауза',
       '<p>Ворота '+(r.index+1)+' из '+r.track.gates.length+' · '+carDescriptions[state.participant].name+'</p>',
-      [['Продолжить',close],['Заново',()=>start(r.preview)],['Выйти из гонки',exit]]);
+      [['Продолжить',close],['Заново',()=>start(r.preview)],['Выйти из гонки',exit],['Маршруты',()=>{exit();guide.open()}]]);
   }
   function recover(){
     if(!r||mode||r.preview||r.pending||r.group)return;
@@ -271,7 +294,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     if(r.count>0)return;
     const d=r.index?r.track.gates[r.index-1].d:0;
     place(r.track.at(d));
-    held=false;r.boost=0;
+    held=false;r.boost=0;r.clean=false;
     r.d=d;
     clearInput();
   }
@@ -290,6 +313,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
       '<div class="race-results"><span>Время<b>'+clockText(r.time)+'</b></span><span>Дистанция<b>'+
       Math.round(t.total)+' м</b></span><span>Рекорд<b>'+(isFinite(recordTime)?clockText(recordTime):'—')+'</b></span></div><p>'+text+'</p>',
       [[r.preview?'За руль':'Повторить',()=>start(false)],['Другой маршрут',()=>{exit();selected=(selected+1)%courses.length;menu();}],['В гараж',exit]]);
+    if(!r.preview)wrapUp(t.id,r.time,r.clean);
   }
   function dismiss(){
     if(mode==='result')exit();
@@ -331,7 +355,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     $('race-gate').classList.toggle('warn',behind||slow);
     hud.classList.toggle('boosting',r.boost>.25);
     $('race-boost').style.setProperty('--charge',r.nitro/2.5);
-    $('race-stage').textContent=r.preview?'Показ трассы':track.closed?'Круг '+(1+Math.floor(r.index/track.count))+' / 2':'Спринт';
+    $('race-stage').textContent=r.preview?'Показ трассы':track.id==='garden'?'Сад «Нева»':track.closed?'Круг '+(1+Math.floor(r.index/track.count))+' / 2':'Спринт';
     $('race-time').textContent=r.trial?timeText(r.ticks||0):clockText(r.time);
     $('race-place').textContent=r.group?.rows?(1+r.group.rows.findIndex(p=>p.id===r.group.id))+'/'+r.group.rows.length:r.trial?'TT':r.preview?'▶':r.d>=r.rival?'1/2':'2/2';
     $('race-count').textContent=r.count===Infinity?'…':r.count>0?Math.ceil(r.count):r.time<.72?'ГАЗ!':'';
@@ -396,11 +420,11 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     if(r.index===r.track.gates.length){finish();return true;}
     return false;
   }
-  function map(ctx,x,z){
+  function map(ctx,x,z,reach=100){
     if(!r)return;
     ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
     ctx.beginPath();
-    for(let d=Math.floor(r.d);d<=Math.min(r.track.total,r.d+100);d++){
+    for(let d=Math.floor(r.d);d<=Math.min(r.track.total,r.d+reach);d++){
       const p=r.track.samples[d];ctx.lineTo(x(p.x),z(p.z));
     }
     for(const [color,width] of [['#061229',9],[r.track.color,5]]){
@@ -423,7 +447,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
   nitro.onpointerdown=e=>{nitro.setPointerCapture(e.pointerId);held=true;};
   for(const name of ['pointerup','pointercancel','lostpointercapture'])nitro.addEventListener(name,()=>held=false);
   window.addEventListener('blur',()=>held=false);
-  $('daily-open').onclick=daily;
+
   $('scores-open').onclick=board;
   $('race-open').onclick=menu;
   $('race-close').onclick=dismiss;
@@ -432,6 +456,14 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
   $('race-back').onclick=recover;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   return {
+    daily,
+    collision(){if(r)r.clean=false},
+    practice(id){
+      if(r)return false;
+      const i=courses.findIndex(t=>t.id===id);
+      if(i<0)return false;
+      selected=i;start(false);return true;
+    },
     shared(group){
       selected=courses.findIndex(t=>t.id===group.course);
       start(false,true,null,group);
@@ -441,7 +473,7 @@ export function createRaces({scene,camera,cars,state,enter,leave,place,clearInpu
     tick,steer,moved,update,map,
     key(e){
       if(mode)return true;
-      if(e.code==='KeyJ'&&!r&&!$('daily-open').hidden&&!state.driving){daily();return true;}
+
       if(e.code==='KeyG' && !r){menu();return true;}
       if(!r)return false;
       if(e.code==='Escape'){e.preventDefault();pause();return true;}

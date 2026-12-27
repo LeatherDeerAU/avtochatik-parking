@@ -42,7 +42,7 @@ test('sprint settlement keeps joint leads and counts only newly completed tasks'
   assert.equal(career.active(3),undefined);
   assert.equal(career.profile(3,start+17*day).last.rank,3);
   assert.equal(career.profile(1,start+17*day).last.points,5);
-  assert.equal(career.profile(1,start+17*day).current.points,12);
+  assert.equal(career.profile(1,start+17*day).current.points,15);
   const reopened=openCareer(db);
   reopened.settle(start+60*day);
   assert.equal(reopened.profile(1,start+60*day).last.sprint,start+14*day);
@@ -51,6 +51,16 @@ test('sprint settlement keeps joint leads and counts only newly completed tasks'
   db.exec('DELETE FROM passes WHERE id=1');
   assert.deepEqual(reopened.profile(1,start+60*day).owned,[]);
   assert.equal(reopened.profile(1,start+60*day).last,null);
+  db.close();
+});
+
+test('all five city tasks still grant burnout without a co-op driver',()=>{
+  const {db,daily,career}=setup();
+  daily.earn(1,['standup','parking','owner','brick','deploy'],start);
+  assert.deepEqual(career.checkList(1),['burn']);
+  assert.equal(daily.report(1,start).rows[0].points,17);
+  daily.earn(2,['standup','parking','owner','brick','rescue'],start);
+  assert.deepEqual(career.checkList(2),[]);
   db.close();
 });
 

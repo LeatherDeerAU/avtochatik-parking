@@ -49,7 +49,7 @@ export function openCareer(db:DatabaseSync){
   }
   function checkList(id:number){
     const done=new Set(checklist.all(id).map(r=>r.task));
-    return tasks.every(task=>done.has(task.id))?['burn']:[];
+    return tasks.every(task=>task.cooperative||done.has(task.id))?['burn']:[];
   }
   // Existing drivers may have finished the whole set across different days.
   for(const row of db.prepare(`SELECT DISTINCT driver FROM awards

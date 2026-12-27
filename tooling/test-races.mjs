@@ -13,7 +13,8 @@ globalThis.document={createElement(){return {width:1,height:1,getContext(){retur
 const cache=new Map();
 function material(color,roughness=.8,metalness=0){const key=[color,roughness,metalness].join('|');if(!cache.has(key))cache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness}));return cache.get(key);}
 function mesh(group,geometry,surface,x,y,z){const m=new THREE.Mesh(geometry,typeof surface==='string'?material(surface):surface);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;group.add(m);return m;}
-const campus=buildBenois({material,vehicleCount:carDescriptions.length,
+const {districtCore}=await import('../dist/city/core.js');
+const campus=buildBenois({neighbourhood:districtCore(),material,vehicleCount:carDescriptions.length,
  box:(g,w,h,d,m,x,y,z)=>mesh(g,new THREE.BoxGeometry(w,h,d),m,x,y,z),
  cylinder:(g,a,b,h,m,x,y,z,n=12)=>mesh(g,new THREE.CylinderGeometry(a,b,h,n),m,x,y,z),
  sphere:(g,r,m,x,y,z,scale=[1,1,1])=>{const s=mesh(g,new THREE.SphereGeometry(r,12,8),m,x,y,z);s.scale.set(...scale);return s;},
@@ -38,7 +39,7 @@ function blocked(p,r){
   return spawn.some(([x,,z],i)=>hitsBox(p,r,{x,z},angles[i],carDescriptions[i].halfWidth,carDescriptions[i].length/2));
 }
 
-assert.deepEqual(courses.map(t=>t.laps),[1,2,1]);
+assert.deepEqual(courses.map(t=>t.laps),[1,2,1,1]);
 const results=[];
 for(const t of courses){
   assert.equal(t.gates.length,t.count*t.laps);
@@ -62,7 +63,7 @@ for(const t of courses){
  for(const car of carDescriptions){
   const p=profiles[car.profile],m={};resetMotion(m);
   let pos=t.at(0,-1.3),index=0,d=0,time=0,maxDist=0;
-  const offset=p.base*p.front+({swift:-1.35,passat:-1.31,golf:-1.37,jimny:-1.125,univ:-1.31,cayman:-1.259,bike:-.7})[car.profile];
+  const offset=p.base*p.front+({swift:-1.35,passat:-1.31,golf:-1.37,jimny:-1.040899,pajero:-1.135,univ:-1.31,cayman:-1.259,bike:-.7})[car.profile];
   while(time<130&&index<t.gates.length){
    const input=previewInput(t,d,pos,pos.yaw,m.speed);
    stepMotion(m,p,input);time+=dt;

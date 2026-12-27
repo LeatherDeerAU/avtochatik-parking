@@ -65,7 +65,7 @@ export class Timeline {
     const t=(this.cursor-a.time)/(b.time-a.time);
     return a.others.map(from=>{
       const to=b.others.find(p=>p.id===from.id);
-      if(!to)return from;
+      if(!to||to.epoch!==from.epoch)return from;
       const out={...from};
       for(const key of fields)out[key]+=t*(to[key]-out[key]);
       out.spins=from.spins.map((v,i)=>v+(to.spins[i]-v)*t);
@@ -113,12 +113,13 @@ export class Client {
     for(const step of this.partial)advance(s,step,this.track);
     if(old){
       this.error=Math.hypot(s.x-old.x,s.z-old.z);
-      if(this.error>3)this.display.clear();
+      const repositioned=this.error>3||s.epoch!==old.epoch;
+      if(repositioned)this.display.clear();
       if(this.error>.02)this.corrections++;
       if(this.error>.1)this.noticeable++;
       this.largest=Math.max(this.largest,this.error);
       for(const k of ['x','z','yaw'])
-        this.residual[k]=this.error>3?0:this.residual[k]+old[k]-s[k];
+        this.residual[k]=repositioned?0:this.residual[k]+old[k]-s[k];
     }
     // Small rate adjustments absorb clock drift without changing dt.
     const t=this.timeline;

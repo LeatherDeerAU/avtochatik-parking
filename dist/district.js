@@ -82,7 +82,7 @@ export function lights(scene,campus,swift){
   const lamps=new T.Points(new T.BufferGeometry().setFromPoints(vertices),
     new T.PointsMaterial({map:tex,size:5.7,color:0xffbb78,transparent:true,opacity:.87,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
   campus.group.add(lamps);
-  const optic=new T.Group();swift.group.add(optic);
+  const optic=new T.Group();swift.optic=optic;swift.group.add(optic);
   for(const s of [-1,1]){
     glint(optic,s*.608,.71,1.756,.81,0xe6f4ff);
     glint(optic,s*.674,.36,1.77,.45,0xffd69a);
@@ -90,9 +90,20 @@ export function lights(scene,campus,swift){
   const beam=new T.SpotLight(0xd6e8ff,0,15,.53,.78,1.6);
   beam.position.set(0,.66,1.88);
   beam.target.position.set(0,.06,6.35);
-  swift.group.add(beam,beam.target);
-  return evening=>{
+  // A light in a cloneable vehicle changes NUM_SPOT_LIGHTS on every
+  // visibility change. That relinks the entire street and mirror in one
+  // frame. Keep one projector in the district and only copy the glints.
+  const projector=new T.Group();
+  projector.add(beam,beam.target);campus.group.add(projector);
+  function follow(){
+    projector.position.copy(swift.group.position);
+    projector.quaternion.copy(swift.group.quaternion);
+    beam.intensity=optic.visible&&swift.group.visible?17:0;
+  }
+  function change(evening){
     lamps.visible=optic.visible=evening;
-    beam.intensity=evening?17:0;
-  };
+    follow();
+  }
+  change.follow=follow;
+  return change;
 }

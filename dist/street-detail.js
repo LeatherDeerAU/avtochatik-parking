@@ -1,21 +1,23 @@
+import {asset} from './asset-path.js';
+import {wetCamera,reflectionStrength} from './rain.js';
 import {rigWheels} from './fleet-cars.js?v=meet1';
-import {detailLevel} from './net/detail.js';
+import {detailLevel,tier} from './net/detail.js';
+import {carDescriptions} from './vehicles.js?v=drive1';
 import * as T from 'three';
 import {GLTFLoader} from './assets/GLTFLoader.js';
 import {MeshoptDecoder} from './assets/meshopt_decoder.module.js';
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-
-export async function vehicleLevels(cars){
-  const models=[];
-  await Promise.all(cars.map(async(car,i)=>{
-    const name=car.assetName;
-    if(!name)return;
-    const {scene}=await loader.loadAsync('./assets/rain/'+name+'.glb');
-    const surfaces=new Map();
-    car.group.traverse(o=>{
-      if(o.isMesh && o.material.name)surfaces.set(o.material.name,o.material);
-    });
+const scale={'pajero-h58a':7,'swift-zc33s':0,'jimny-jb74':1,'passat-gt':2,'golf-gt':4,'cayman-gt':5,'univ-gt':6};
+async function wireLevels(car){
+  if(car.levels)return;
+  const name=car.assetName,surfaces=new Map(),jobs=new Map(),backoff=new Map();
+  car.size=carDescriptions[scale[name]].length;
+  car.group.traverse(o=>{if(o.isMesh&&o.material.name)surfaces.set(o.material.name,o.material)});
+  car.levels=[tier(car.modelParts,car.modelParts[0],car.wheels)];
+  async function attach(i){
+    const file=i===2?'rain/'+name+'.glb':'lod/'+name+'-l'+i+'.glb';
+    const {scene}=await loader.loadAsync(asset(file));
     const parts=[],calipers=[];
     scene.traverse(o=>{
       if(o.userData.wheel)parts.push(o);
@@ -23,94 +25,243 @@ export async function vehicleLevels(cars){
       if(!o.isMesh)return;
       const source=surfaces.get(o.material.name);
       if(!source)throw new Error('Missing finish '+o.material.name+' for '+name);
-      o.material=source;
-      o.castShadow=!o.material.transparent;
-      o.receiveShadow=true;
-      if(o.material.transparent)o.material.depthWrite=false;
+      o.material=source;o.castShadow=!source.transparent;o.receiveShadow=true;
     });
-    const low=car.lowDetail=new T.Group();
-    low.add(scene);
-    const rig=rigWheels(low,scene,parts,calipers);
-    car.lowWheels=car.wheels.map(w=>rig.find(v=>v.corner===w.corner));
-    car.lowBody=scene;
-    low.visible=false;
-    car.group.add(low);
+    const group=new T.Group();
+    group.name=name+' LOD'+i;group.add(scene);
+    const rig=rigWheels(group,scene,parts,calipers);
+    const wheels=car.wheels.map(w=>rig.find(v=>v.corner===w.corner));
+    if(wheels.some(w=>!w))throw new Error('Missing wheel in '+file);
+    group.visible=false;
+    const level=tier([group],scene,wheels);
+    if(i===2)Object.assign(car,{lowDetail:group,lowWheels:wheels,lowBody:scene});
+    car.group.add(group);car.levels[i]=level;
+    car.onLevel?.(level);
+    return level;
+  }
+  // The reflection tier is available on entry. The two optional tiers are
+  // requested only once a camera actually needs them, including remote views.
+  await attach(2);
+  car.requestLevel=i=>{
+    if(car.levels[i])return Promise.resolve(car.levels[i]);
+    if(backoff.get(i)>performance.now())return null;
+    if(!jobs.has(i))jobs.set(i,attach(i).catch(e=>{
+      backoff.set(i,performance.now()+8000);
+      console.warn('Using available vehicle detail',name,i,String(e));
+      return null;
+    }).finally(()=>jobs.delete(i)));
+    return jobs.get(i);
+  };
+}
+export async function vehicleLevels(cars){
+  const models=[];
+  await Promise.all(cars.map(async(car,i)=>{
+    if(!car.assetName)return;
+    await wireLevels(car);
     models.push({i,car});
   }));
   return (camera,driver,rival)=>{
+    let changed=false;
     for(const {car,i} of models){
       if(!car.group.visible)continue;
-      detailLevel(car,camera.position.distanceTo(car.group.position),i===driver,i===rival);
+      if(detailLevel(car,camera.position.distanceTo(car.group.position),i===driver,i===rival,camera))changed=true;
     }
+    return changed;
   };
 }
 
-// Capture the actual Blender tree once in linear colour for distant groves.
-// Crossed cards preserve the silhouette at oblique viewing angles.
-function mapleCards(renderer,tree) {
-  const stage=new T.Scene(),lens=new T.OrthographicCamera(-4,4,11,0,.1,30);
-  lens.position.z=12;
-  const target=new T.WebGLRenderTarget(384,528,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
-  const subject=new T.Mesh(tree.geometry,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
-  subject.applyMatrix4(tree.matrixWorld);
-  const sun=new T.DirectionalLight(0xffefd9,1.18);
-  sun.position.set(-4,7,4);
-  stage.add(subject,sun,new T.HemisphereLight(0xe4edff,0x776451,1.28));
-  const previous=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),color=renderer.getClearColor(new T.Color());
-  renderer.setClearColor(0,0);
-  renderer.setRenderTarget(target);
-  renderer.render(stage,lens);
-  renderer.setRenderTarget(previous);
-  renderer.setClearColor(color,alpha);
-  subject.material.dispose();
-  const material=new T.MeshBasicMaterial({map:target.texture,side:T.DoubleSide,alphaTest:.32});
+// Coarse clusters stay on the original branch ends in world space. As
+// leaves retract into their own cluster, that cluster fills out. Apply the
+// identical displacement to shadows and reflections. No transparent sort,
+// camera-facing sprites or grain from per-pixel LOD dithering.
+function branchMaterial(material){
+  material.customProgramCacheKey=()=>'maple-branches-v2';
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec4 _inset; attribute float treeFade; attribute float horizonBlend; attribute vec3 _fold; attribute vec3 _axis; attribute vec3 _tint;\n'+
+      shader.vertexShader.replace('#include <beginnormal_vertex>',`
+        #include <beginnormal_vertex>
+        objectNormal=mix(objectNormal,_axis,horizonBlend);
+      `).replace('#include <color_vertex>',`
+        #include <color_vertex>
+        #if defined(USE_INSTANCING_COLOR) && defined(USE_COLOR)
+          vColor.rgb=mix(vColor.rgb,_tint*instanceColor.rgb,horizonBlend);
+        #endif
+      `).replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        transformed-=_inset.xyz*(1.-treeFade);
+        transformed=mix(transformed,_fold*(1./2048.),horizonBlend);
+      `);
+  };
   return material;
 }
 
-export async function avenue(campus,renderer){
-  const {scene}=await loader.loadAsync('./assets/rain/acer.glb');
-  let tree;scene.traverse(o=>{if(o.isMesh)tree=o;});
-  tree.updateWorldMatrix(true,false);
-  const bark=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.89});
+// A single instanced, feathered contact shadow remains under both levels.
+// Paving and the road sit higher and occlude the lawn decal with depth testing.
+function treeContacts(campus){
+  const n=64,rgba=new Uint8Array(n*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const d=((2*i+1)/n-1)**2+((2*j+1)/n-1)**2,k=4*(i+n*j);
+    rgba[k]=rgba[k+1]=rgba[k+2]=255;
+    rgba[k+3]=Math.round(255*Math.max(0,1-d)**2*(.22+.46*Math.exp(-32*d)));
+  }
+  const shade=new T.DataTexture(rgba,n,n);
+  shade.magFilter=T.LinearFilter;shade.minFilter=T.LinearMipMapLinearFilter;
+  shade.generateMipmaps=true;shade.needsUpdate=true;
+  const mat=new T.MeshBasicMaterial({map:shade,color:0x151f22,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetUnits:-1});
+  const group=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),mat,campus.treePositions.length);
+  group.name='Тени у корней';group.layers.set(2);group.frustumCulled=false;
+  group.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  campus.group.add(group);
+  return group;
+}
+
+// Share every attribute with the middle-distance geometry. When the fold
+// is complete every omitted triangle has two identical positions. No second
+// tree asset, draw overlap or camera-relative billboard is necessary.
+function horizonGeometry(core){
+  const fold=core.getAttribute('_fold');
+  if(!fold)return null;
+  const geometry=new T.BufferGeometry(),indices=[],src=core.index.array;
+  for(const key of ['position','normal','color','_inset','_fold','_axis','_tint']){
+    geometry.setAttribute(key,core.getAttribute(key));
+  }
+  for(let n=0;n<src.length;n+=3){
+    const i=src[n],j=src[n+1],k=src[n+2];
+    const a=fold.getW(i),b=fold.getW(j),c=fold.getW(k);
+    if(a!==b&&b!==c&&a!==c)indices.push(i,j,k);
+  }
+  geometry.setIndex(indices);return geometry;
+}
+
+export const loadMaple=()=>loader.loadAsync(asset('rain/acer.glb'));
+export async function avenue(campus,renderer,outdoor,model){
+  const {scene}=model??await loadMaple();
+  // Single-mesh input is also accepted by the placement-only headless tests.
+  const leaves=scene.getObjectByName('Leaves')||scene;
+  const core=scene.getObjectByName('Skeleton')||scene;
+  const bark=branchMaterial(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.89}));
+  const depth=branchMaterial(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}));
   const palettes=['#e59b37','#bda844','#ce501f','#ec842f','#809346'];
-  const sprites=mapleCards(renderer,tree);
-  const treePlane=new T.PlaneGeometry(8,11).translate(0,5.5,0);
-  const distant=new T.InstancedMesh(treePlane,sprites,campus.treePositions.length*2);
-  const mesh=new T.InstancedMesh(tree.geometry,bark,18);
+  const roots=treeContacts(campus);
+  const distant=new T.InstancedMesh(core===leaves?core.geometry.clone():core.geometry,bark,campus.treePositions.length);
+  const budget=36,range=92;
+  const mesh=new T.InstancedMesh(leaves.geometry,bark,budget);
+  const horizonCore=horizonGeometry(distant.geometry);
+  const backdrop=horizonCore?new T.InstancedMesh(horizonCore,bark,campus.treePositions.length):null;
+  const groups=backdrop?[mesh,distant,backdrop]:[mesh,distant];
+  // The orthographic sunlight frustum is inside a 70 m sphere around the
+  // light target. With the tallest crown included 80 m is conservative.
+  // Emit those trees first. The ordinary and wet passes use all instances.
+  const outskirts=[];
+  for(const batch of groups){
+    let restore;
+    batch.onBeforeShadow=()=>{restore=batch.count;batch.count=batch.userData.shaded};
+    batch.onAfterShadow=()=>{batch.count=restore};
+  }
+  if(backdrop){backdrop.frustumCulled=false;backdrop.name='Клёны у горизонта';campus.group.add(backdrop)}
+  for(const batch of groups){
+    const g=batch.geometry;
+    // The small leaves only move inward. Provide neutral vertex inputs
+    // without another attribute buffer or a second shader program.
+    if(!g.getAttribute('_fold')){
+      g.setAttribute('_fold',g.getAttribute('position'));
+      g.setAttribute('_axis',g.getAttribute('normal'));
+      g.setAttribute('_tint',g.getAttribute('color')||g.getAttribute('normal'));
+    }
+    g.setAttribute('horizonBlend',new T.InstancedBufferAttribute(new Float32Array(batch.count),1).setUsage(T.DynamicDrawUsage));
+    batch.customDepthMaterial=depth;
+    batch.castShadow=batch.receiveShadow=true;
+    batch.geometry.setAttribute('treeFade',new T.InstancedBufferAttribute(new Float32Array(batch.count),1).setUsage(T.DynamicDrawUsage));
+    batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  }
+  function put(batch,pose,color,fade,fold=0){
+    const i=batch.count++;
+    batch.setMatrixAt(i,pose);
+    batch.setColorAt(i,color);
+    batch.geometry.attributes.treeFade.setX(i,fade);
+    batch.geometry.attributes.horizonBlend.setX(i,fold);
+  }
   mesh.name='Клёны ближнего плана';distant.name='Дальние кроны';
   mesh.frustumCulled=distant.frustumCulled=false;
-  mesh.castShadow=mesh.receiveShadow=true;
   campus.group.add(mesh,distant);
   const clip=new T.Frustum(),vp=new T.Matrix4(),prev=new T.Matrix4();
+  const mirror=new T.PerspectiveCamera(),wet=new T.Frustum(),axis=new T.Vector3();
+  const lastSun=new T.Vector3(Infinity,0,0),distances=[];
   const trees=campus.treePositions.map(([x,z],i)=>{
     const s=.68+(i*31%19)*.024;
-    const pose=new T.Matrix4().makeRotationY(i*2.39).scale(new T.Vector3(s,s,s)).setPosition(x,0,z);
-    return {bounds:new T.Sphere(new T.Vector3(x,5*s,z),6*s),color:new T.Color(palettes[i%5]),
-      pose,cross:pose.clone().multiply(new T.Matrix4().makeRotationY(Math.PI/2)),full:pose.clone().multiply(tree.matrixWorld)};
+    const pose=new T.Matrix4().makeRotationY(i*2.39).scale(new T.Vector3(s,s,s)).setPosition(x,-.098,z);
+    const shade=new T.Matrix4().makeScale(5.3*s,1,5.3*s).setPosition(x,.079,z);
+    // At either end of the displacement all branches, folded clusters
+    // and leaves are at most 6.351 m from the local centre.
+    return {s,bounds:new T.Sphere(new T.Vector3(x,5*s-.098,z),6.4*s),color:new T.Color(palettes[i%5]),
+      shade,pose};
   });
-  return camera=>{
+  let lastNight,lastFar;
+  const caster=new T.Sphere(new T.Vector3(),1);
+  function visibleTo(eye,frustum,bounds,horizon){
+    const m=eye.matrixWorldInverse.elements,{x,y,z}=bounds.center;
+    const depth=-(m[2]*x+m[6]*y+m[10]*z+m[14]);
+    return depth<=horizon+bounds.radius+2&&frustum.intersectsSphere(bounds);
+  }
+  return (camera,night=false,sunTarget=camera.position)=>{
     if(!campus.group.visible)return;
     camera.updateMatrixWorld();
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    if(prev.equals(vp))return;
+    const horizon=outdoor?.fog?.far??camera.far;
+    if(prev.equals(vp)&&lastNight===night&&lastFar===horizon&&lastSun.equals(sunTarget))return;
+    lastNight=night;lastFar=horizon;lastSun.copy(sunTarget);
     prev.copy(vp);
     clip.setFromProjectionMatrix(vp);
-    const visible=trees.filter(t=>clip.intersectsSphere(t.bounds));
-    for(const t of visible)t.distance=t.bounds.center.distanceToSquared(camera.position);
-    visible.sort((a,b)=>a.distance-b.distance);
-    mesh.count=distant.count=0;
-    for(const t of visible){
-      if(t.distance<92**2&&mesh.count<18){
-        mesh.setMatrixAt(mesh.count,t.full);
-        mesh.setColorAt(mesh.count++,t.color);
-      }else{
-        distant.setMatrixAt(distant.count,t.pose);
-        distant.setColorAt(distant.count++,t.color);
-        distant.setMatrixAt(distant.count,t.cross);
-        distant.setColorAt(distant.count++,t.color);
-      }
+    const reflect=reflectionStrength(camera)>0;
+    if(reflect){
+      wetCamera(mirror,camera,axis);
+      wet.setFromProjectionMatrix(vp.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse));
     }
-    for(const batch of [mesh,distant]){
+    campus.parking?.cull(sphere=>visibleTo(camera,clip,sphere,horizon)||reflect&&visibleTo(mirror,wet,sphere,horizon),sunTarget,clip,night);
+    distances.length=0;
+    for(const t of trees){
+      t.distance=t.bounds.center.distanceTo(camera.position);
+      t.lit=t.bounds.center.distanceToSquared(sunTarget)<=80*80;
+      if(t.distance<range)distances.push(t.distance);
+    }
+    // The (budget+1)th distance varies continuously, even when two trees
+    // exchange ranks. The last detailed tree fades to zero before it leaves.
+    const end=distances.length>budget?distances.sort((a,b)=>a-b)[budget]:range;
+    for(const batch of groups)batch.count=0;
+    roots.count=outskirts.length=0;
+    function emit(t){
+      const far=T.MathUtils.smoothstep(t.distance,end*.56,end);
+      if(far<1)put(mesh,t.pose,t.color,1-far);
+      const fold=backdrop?T.MathUtils.smoothstep(t.distance,104,174):0;
+      put(fold===1?backdrop:distant,t.pose,t.color,far,fold);
+    }
+    for(const t of trees){
+      // Three's fog uses eye depth. A radial cutoff would drop the tree
+      // part-way through the mist at an oblique angle or in a wide window.
+      const visible=visibleTo(camera,clip,t.bounds,horizon);
+      if(!visible&&!(reflect&&visibleTo(mirror,wet,t.bounds,horizon))){
+        // The entire orthographic shadow volume around the light target
+        // fits inside 80 m. Bound the cast footprint at the current sun
+        // angle, including large trees at the edge of the screen.
+        if(!t.lit)continue;
+        const x=night?16:4,z=night?10.4:4;
+        caster.copy(t.bounds);caster.radius+=t.s*(night?19.1:5.7);
+        caster.center.set(caster.center.x+x*t.s,.1,caster.center.z+z*t.s);
+        if(!clip.intersectsSphere(caster))continue;
+      }
+      if(t.lit)emit(t);else outskirts.push(t);
+      if(!visible)continue;
+      roots.setMatrixAt(roots.count++,t.shade);
+    }
+    for(const batch of groups){
+      batch.userData.shaded=batch.count;
+      batch.castShadow=batch.count>0;
+    }
+    for(const t of outskirts)emit(t);
+    roots.instanceMatrix.needsUpdate=true;
+    for(const batch of groups){
+      batch.geometry.attributes.horizonBlend.needsUpdate=true;
+      batch.geometry.attributes.treeFade.needsUpdate=true;
       batch.instanceMatrix.needsUpdate=true;
       if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
     }
@@ -159,4 +310,31 @@ export function thumbnails(renderer,scene,cars){
     g.position.copy(pos);g.rotation.copy(rot);scene.add(g);
   });
   renderer.setClearColor(old,alpha);renderer.setSize(innerWidth,innerHeight);
+}
+
+// A screen edge can be well outside a distance sphere yet still be in focus.
+// Three's linear fog is defined by camera-space depth. Leave ample room for
+// the body, suspension and the virtual eye below the plane of the wet road.
+// This mask only spans the reflection and colour passes so it cannot change
+// parking collisions, map markers, network visibility or vehicle selection.
+export function parkedMask(){
+  const masked=[];
+  return {
+    apply(cars,driver,rival,camera,far){
+      const m=camera.matrixWorldInverse.elements;
+      for(let i=0;i<cars.length;i++){
+        const group=cars[i].group;
+        if(!group.visible||i===driver||i===rival)continue;
+        const {x,y,z}=group.position;
+        const depth=-(m[2]*x+m[6]*y+m[10]*z+m[14]);
+        if(depth>far+14){
+          masked.push(group);group.visible=false;
+        }
+      }
+    },
+    restore(){
+      for(const group of masked)group.visible=true;
+      masked.length=0;
+    }
+  };
 }

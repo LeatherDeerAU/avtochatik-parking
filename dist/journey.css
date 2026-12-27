@@ -1,0 +1,411 @@
+#club-shortcuts{align-items:flex-start}
+#club-shortcuts #daily-open{display:flex;align-items:center;text-align:left;gap:12px;padding:11px 15px;background:#0c1824ee;border:1px solid #ffdc2475;border-radius:12px;box-shadow:0 6px 24px #02050840}
+#daily-open svg{width:24px;height:24px;color:var(--yellow);stroke-width:2}
+#daily-open span{font-size:14px;color:#fff;line-height:1.28;padding:0}
+#daily-open small{display:block;color:#ffdf60;font-size:11px;margin-top:3px}
+#daily-open kbd{color:#fff;margin:0 0 0 5px}
+#daily-open:hover,#trip-access:hover,#trip-hud:hover{border-color:var(--yellow)}
+#trip-access{position:absolute;display:none;pointer-events:auto;font-size:12px;font-weight:800;border-radius:9px;padding:9px 13px;background:#0d1722ea;border:1px solid #ffdc245e}
+body:not(.racing):not(.photo-mode):is(.driving,.forest):not(.guided) #trip-access{display:block;top:166px;left:var(--edge)}
+body.forest:not(.racing):not(.photo-mode):not(.guided) #trip-access{top:206px}
+#trip-access kbd{color:var(--yellow);margin-left:7px}
+#trail-panel #trip-from-map{margin-left:4px;padding:4px 8px;color:#ffde49;font-size:11px}
+#journey{--gold:#ffdf42;--mist:#adbdcc;--lime:#bced87;--radius:12px;
+  position:fixed;width:min(974px,95vw);max-width:100%;height:min(704px,94dvh);max-height:100dvh;
+  overflow:hidden;padding:0;border:1px solid #96b0c544;border-radius:21px;
+  background:linear-gradient(120deg,#152331 0,#101b26 44%,#0a111c);color:#fafbff;
+  box-shadow:0 25px 100px #000b;text-align:left}
+#journey[open]{display:flex;flex-direction:column}
+#journey::backdrop{background:#010710b8;backdrop-filter:blur(8px)}
+#journey button{font-weight:800;transition:background .12s,border-color .12s}
+#journey button:focus-visible{outline-offset:-3px}
+#journey button:disabled{opacity:.6;cursor:progress}
+.trip-top,.trip-score,.trip-actions,.trip-foot,#trip-facts,#trip-tabs,#trip-vehicle{display:flex;align-items:center}
+.trip-top{gap:20px;padding:22px 26px 15px}
+.trip-top>div:first-child small,#trip-type{font-size:10px;font-weight:800;color:var(--gold);letter-spacing:.18em}
+.trip-top h2{margin:0;font:800 36px/1.1 Manrope;letter-spacing:-.05em}
+.trip-score{margin-left:auto;position:relative;display:flex;gap:12px;align-items:center;padding:7px 13px 9px;
+  overflow:hidden;border-radius:11px;background:#a8da8810;border:1px solid #bced8738}
+.trip-score::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--lime);
+  transform:scaleX(var(--progress,0));transform-origin:left center}
+.trip-score[aria-pressed=true],.trip-score:hover{background:#a8da881b;border-color:#bced87a6}
+.trip-score small{white-space:nowrap}
+#trip-tabs [hidden]{display:none}
+#trip-tabs [data-filter]:disabled{opacity:.42;cursor:default;border-color:transparent;color:var(--mist)}
+#trip-tabs [data-filter]{min-width:48px}
+#journey button{ -webkit-tap-highlight-color:rgba(255,215,35,.17) }
+.trip-score b{font:800 25px/1.1 Barlow;letter-spacing:.03em;color:var(--lime)}
+.trip-score small,.trip-foot{font-size:11px;color:var(--mist)}
+#trip-close{border:1px solid #ffffff24;background:#ffffff06;border-radius:50%;width:40px;height:40px;font:400 25px Arial}
+#trip-tabs{border-bottom:1px solid #b2cbe51f;padding:0 26px;gap:26px}
+#trip-tabs button{font-size:14px;padding:10px 0 14px;border-bottom:3px solid transparent;color:#bdd0db;white-space:nowrap;line-height:18px}
+#trip-tabs button[aria-pressed=true],#trip-tabs button:hover{color:var(--gold);border-color:var(--gold)}
+#trip-tabs [data-chapter=club]{margin-left:auto;color:var(--lime)}
+.trip-body{flex:1;display:grid;grid-template-columns: minmax(252px,35%) 1fr;gap:20px;padding:18px 26px 0;min-height:0}
+.trip-catalog,.trip-text{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#456074 transparent}
+#trip-list{display:flex;flex-direction:column;gap:6px;padding-right:4px}
+#trip-list button{position:relative;text-align:left;display:flex;align-items:center;gap:14px;padding:11px 12px;border-radius:var(--radius);background:#ffffff04;border:1px solid #ffffff0f;color:#f6f9fd}
+#trip-list button:hover{background:#ffffff10}
+#trip-list [aria-pressed=true]{background:#ffde4210;border-color:#ffde4290}
+#trip-list [aria-pressed=true] strong,#trip-list [aria-pressed=true]>b{color:var(--gold)}
+#trip-list button>b{font:800 23px Barlow;color:#7f94a9;min-width:28px;letter-spacing:.025em}
+#trip-list button>b.check{color:var(--lime);font:800 19px Manrope}
+#trip-list strong{font-size:14px;display:block;line-height:1.35}
+#trip-list small{display:block;font-size:11px;color:var(--mist);margin-top:5px}
+#trip-details{display:flex;flex-direction:column;min-width:0;min-height:0}
+.trip-text{flex:1}
+.trip-scene{isolation:isolate;position:relative;display:flex;align-items:flex-end;padding:19px 21px;min-height:clamp(128px,25dvh,215px);overflow:hidden;background:#1f3543;border-radius:var(--radius)}
+#trip-picture,.trip-scene:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.trip-scene:after{content:'';background:linear-gradient(78deg,#070e19ef 0,#07111d93 36%,transparent 77%),linear-gradient(0deg,#060d17b3,transparent 58%)}
+.trip-scene h3{margin:6px 0;font:800 clamp(22px,2.4vw,32px)/1.13 Manrope;letter-spacing:-.04em;text-shadow:0 2px 6px #0003}
+#trip-start{font-size:12px;color:#e5edf6}
+#trip-facts{margin:14px 0 10px;gap:10px;color:#b9ccdc;font-size:12px;flex-wrap:wrap}
+#trip-facts span+span{border-left:1px solid #ffffff38;padding-left:10px}
+#trip-facts span:last-child{color:var(--lime)}
+#trip-goal{font-size:15px;line-height:1.4;margin:0;font-weight:800}
+#trip-steps{counter-reset:guide;list-style:none;padding:0;display:grid;gap:9px;font-size:13px;line-height:1.48;color:#c7d6e0;margin:13px 0}
+#trip-steps li{counter-increment:guide;position:relative;padding-left:31px}
+#trip-steps li:before{content:counter(guide);position:absolute;left:0;top:0;width:21px;line-height:21px;text-align:center;border-radius:6px;background:#cbe1ff12;color:#e1edf5;font-size:12px}
+#trip-share{margin:12px 0}
+#trip-copy{font-size:12px;color:var(--gold);padding:6px 0}
+#trip-link-note{display:block;overflow-wrap:anywhere;font-size:11px;color:var(--mist)}
+.trip-actions{justify-content:space-between;border-top:1px solid #ffffff1a;padding-top:12px;gap:10px}
+#trip-vehicle{gap:6px;font-size:13px}
+#trip-thumb{height:42px;width:78px;object-fit:contain}
+#trip-go{font-size:15px;height:48px;min-width:158px;justify-content:center;gap:14px;white-space:nowrap}
+#trip-go:after{content:'→';font-size:21px;line-height:1}
+.trip-foot{padding:10px 26px 13px;gap:16px;justify-content:space-between}
+.trip-foot button{color:#dfe9f3;font-size:12px;padding:8px 0;white-space:nowrap}
+.trip-foot button:hover{color:var(--gold)}
+#trip-message{text-align:center}
+#trip-hud{position:absolute;left:50%;top:102px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:min(420px,46vw);padding:10px 18px 12px;background:#07141eec;color:#fff;border:1px solid #b6d6ef47;border-radius:12px;overflow:hidden;text-align:left;box-shadow:0 4px 14px #0003}
+#trip-turn{flex:none;color:var(--yellow);font:700 29px/1 Arial;width:28px;text-align:center}
+#trip-hud b{display:block;font-size:13px;color:var(--yellow)}
+#trip-tip{display:block;font-size:12px;line-height:1.4;margin-top:3px}
+#trip-hud i{position:absolute;inset:auto 0 0;height:3px;background:#ffffff14}
+#trip-fill{display:block;height:100%;transform-origin:0 0;background:var(--yellow)}
+#trip-hud.finished{border-color:#b9ef85;--yellow:#b9ef85}
+.guided #trail-trial,.racing #trip-hud,.photo-mode #trip-hud{display:none}
+.forest #trip-hud{top:12px}
+.guided:not(.forest) .toast{top:192px}
+#race-dialog .trip-recap{font-weight:800;color:#c6f997;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+#race-dialog [data-trip-challenge]{display:inline-flex;align-items:center;min-height:36px;font:inherit;line-height:1.35;
+  border-radius:8px;padding:6px 11px;text-align:left;background:#65e8ff10;color:#8ee9ff;border:1px solid #65e8ff52}
+#race-dialog [data-trip-challenge]:hover{color:#0a1a21;background:#8ee9ff}
+@media(pointer:coarse){#race-dialog [data-trip-challenge]{min-height:44px}}
+#race-dialog [data-trip-next]{border-color:#c6f99755;color:#c6f997}
+#race-dialog [data-trip-next]:hover{color:#101823;background:#c6f997}
+@media(max-width:1160px){
+  .forest #trip-hud{top:auto;bottom:67px;max-width:44vw}
+}
+@media(max-width:940px),(max-aspect-ratio:7/6),(max-height:570px){
+  #club-shortcuts #daily-open{padding:7px 10px;gap:7px;border-radius:9px}
+  #daily-open svg{width:18px;height:18px}
+  #daily-open span{font-size:12px}
+  #daily-open small{font-size:10px}
+  .trip-top{padding:14px 18px 8px;gap:10px}
+  .trip-body{padding:12px 18px 0;gap:12px;grid-template-columns: minmax(214px,33%) 1fr}
+  .trip-top h2{font-size:27px}
+  #trip-tabs{gap:16px;padding:0 18px}
+  #trip-tabs button{font-size:12px;padding:8px 0}
+  #trip-list button{gap:6px;padding:10px 8px}
+  #trip-list button>b{font-size:18px;min-width:24px}
+  #trip-list strong{font-size:12px}
+  #trip-list small{font-size:10px}
+  .trip-scene{padding:12px;min-height:clamp(90px,18dvh,155px)}
+  .trip-scene h3{margin:4px 0;font-size:21px}
+  #trip-goal{font-size:13px}
+  #trip-steps{font-size:12px;line-height:1.42;gap:10px}
+  #trip-facts{margin:10px 0 7px;font-size:11px;gap:6px}
+  #trip-facts span+span{padding-left:6px}
+  .trip-actions{padding-top:8px}
+  #trip-thumb{height:28px;width:51px}
+  #trip-go{font-size:13px;padding:0 12px;gap:9px;min-width:126px;height:43px}
+  .trip-foot{padding:6px 18px;gap:9px;font-size:10px}
+  .trip-foot button{font-size:11px}
+  #trip-hud{font-size:11px;padding:8px 11px 9px;gap:6px}
+  #trip-turn{font-size:22px;width:22px}
+  #trip-hud b{font-size:12px}
+  #trip-tip{font-size:11px}
+  #trip-access kbd{display:none}
+}
+@media(max-width:760px),(max-aspect-ratio:7/6){
+  body:not(.racing):not(.photo-mode):is(.driving,.forest):not(.guided) #trip-access{top:68px;left:var(--edge);font-size:11px}
+  body.forest:not(.racing):not(.photo-mode):not(.guided) #trip-access{top:235px;left:var(--edge)}
+  body.forest:has(#trail-pin:not([hidden])):not(.racing):not(.photo-mode):not(.guided) #trip-access{top:259px}
+  .forest #trip-hud{max-width:calc(100vw - 2*var(--edge));width:max-content;top:auto;bottom:12px}
+  body:not(.forest) #trip-hud{top:68px;max-width:90vw;width:max-content}
+}
+@media(max-width:650px) and (min-height:520px),(max-width:519px) and (orientation:portrait){
+  #journey{width:98vw;height:97dvh;border-radius:15px}
+  .trip-top{padding:12px 13px 6px}
+  .trip-top h2{font-size:24px}
+  .trip-score{gap:1px;flex-direction:column;padding:4px 10px 6px}
+  .trip-score b{font-size:21px}
+  .trip-score small{font-size:10px}
+  #trip-tabs{padding:0 12px;gap:0;justify-content:space-between}
+  #trip-tabs button{font-size:clamp(10px,2.95vw,13px);padding:11px 0}
+  #trip-tabs [data-chapter=club]{margin-left:0}
+  .trip-body{display:flex;flex-direction:column;padding:10px 12px 0;gap:11px}
+  .trip-catalog{flex:0 1 auto;max-height:clamp(94px,21dvh,197px);border-bottom:1px solid #fff1}
+  #trip-list{gap:4px;padding-right:2px}
+  #trip-list button{padding:9px 10px;min-height:43px}
+  #trip-list button>span{display:flex;width:100%;align-items:center;justify-content:space-between;gap:4px}
+  #trip-list small{margin:0;white-space:nowrap;font-size:10px}
+  #trip-details{flex:1}
+  .trip-scene{min-height:clamp(90px,16dvh,148px)}
+  .trip-foot{padding:4px 12px 8px}
+  #trip-message{font-size:9px}
+  #trip-vehicle{font-size:12px}
+}
+@media(max-height:570px){
+  #journey{height:97dvh;width:97vw;border-radius:12px}
+  .trip-top{padding:6px 14px}
+  .trip-top h2,.trip-score b{font-size:19px}
+  .trip-top>div:first-child small{display:none}
+  .trip-score{flex-direction:row;gap:11px;padding:4px 9px 5px}
+  .trip-score small{font-size:10px}
+  #trip-close{width:32px;height:32px;font-size:20px}
+  #trip-tabs{padding:0 14px;gap:15px}
+  #trip-tabs button{padding:3px 0 6px;font-size:11px}
+  .trip-body{padding:8px 14px 0}
+  .trip-scene{min-height:60px;padding:8px 12px}
+  #trip-type{display:none}
+  .trip-scene h3{font-size:18px}
+  #trip-start{font-size:10px}
+  #trip-facts{margin:6px 0}
+  #trip-steps{font-size:11px;margin:6px 0;gap:5px}
+  #trip-goal{font-size:12px}
+  #trip-go{height:37px}
+  .trip-foot{padding:0 14px 3px}
+  .trip-foot button{padding:6px 0}
+  #trip-hud,body:not(.forest) #trip-hud,.forest #trip-hud{top:auto;bottom:6px;max-width:44vw}
+  body.forest:not(.racing):not(.photo-mode):not(.guided) #trip-access,
+  body:not(.racing):not(.photo-mode):is(.driving,.forest):not(.guided) #trip-access{top:56px;left:calc(var(--edge) + 115px);font-size:10px}
+}
+/* A short portrait screen also matches the landscape height rules. */
+@media(max-width:369px) and (orientation:portrait),(max-width:519px) and (max-height:570px) and (orientation:portrait){
+  .trip-top{padding:7px 10px 4px;gap:7px}
+  .trip-top>div:first-child small{display:block;font-size:9px;letter-spacing:.07em}
+  .trip-top h2{font-size:clamp(18px,5.9vw,22px)}
+  .trip-score{flex-direction:column;gap:0;white-space:nowrap;flex-shrink:0;padding:3px 7px 5px}
+  .trip-score b{font-size:19px}
+  #trip-close{flex:none;width:36px;height:36px;font-size:21px}
+  #trip-tabs{gap:0;justify-content:space-between;padding:0 10px}
+  #trip-tabs button{font-size:clamp(10px,3vw,11px);padding:7px 0}
+  .trip-body{padding:7px 10px 0;gap:8px}
+  #trip-thumb{width:42px}
+  #trip-go{min-width:110px;gap:6px;padding:0 10px;font-size:12px;height:40px}
+  .trip-foot{gap:5px;padding:2px 10px 4px}
+}
+@media(max-width:650px) and (min-height:720px){
+  .trip-catalog{max-height:min(28dvh,243px)}
+}
+@media(min-height:571px) and (max-width:760px){
+  .guided.driving.forest .mode-pill{bottom:94px}
+  .guided.driving.forest #trip-hud{width:calc(100vw - 2*var(--edge));max-width:460px;min-height:60px}
+  .guided.driving.forest .toast{bottom:100px}
+  .guided.driving.forest .touch-controls{bottom:27%}
+  #trip-access{min-height:39px}
+  #trip-hud b{font-size:13px}
+}
+@media(max-height:570px){
+  body.forest:not(.racing):not(.photo-mode):not(.guided) #trip-access,
+  body:not(.racing):not(.photo-mode):is(.driving,.forest):not(.guided) #trip-access{left:calc(var(--edge) + 158px)}
+  #trip-list button{min-height:44px;padding:7px 9px}
+  #trip-list button>span{display:flex;align-items:center;width:100%;justify-content:space-between;gap:4px}
+  #trip-list small{margin:0;white-space:nowrap}
+  #trip-share{margin:4px 0}
+  #trip-link-note{font-size:10px}
+}
+@media(max-height:570px) and (max-width:695px){
+  body.forest:not(.racing):not(.photo-mode):not(.guided) #trip-access,
+  body:not(.racing):not(.photo-mode):is(.driving,.forest):not(.guided) #trip-access{left:calc(var(--edge) + 107px)}
+}
+.trip-reopen{display:flex;flex-direction:column;align-items:center;color:#c1d3df;font-size:10px;gap:3px;flex-shrink:0;margin-left:auto}
+.trip-reopen kbd{padding:1px 5px}
+@media(min-height:571px) and (min-width:761px) and (min-aspect-ratio:7/6){
+  body:is([data-lesson=parking],[data-lesson=metal],[data-lesson=garage],[data-lesson=brick]).driving #trip-hud{top:162px;left:var(--edge);max-width:39vw;transform:none}
+  body:is([data-lesson=parking],[data-lesson=metal],[data-lesson=garage],[data-lesson=brick]).driving .toast{top:242px}
+}
+@media(pointer:coarse){
+  #trip-access kbd,#daily-open kbd,.trip-reopen kbd,.primary-button kbd{display:none}
+  .trip-reopen{font-size:0;padding:4px 2px}
+  .trip-reopen:before{content:'☰';font:600 19px/1 Arial}
+  #trip-hud.finished .trip-reopen:before{content:'›';font:600 25px/1 Arial}
+}
+@media(max-width:650px) and (min-height:520px) and (max-height:765px){
+  .trip-scene{min-height:86px;padding:8px 11px}
+  .trip-scene h3{font-size:19px}
+  #trip-steps{margin:8px 0;gap:7px}
+}
+@media(max-width:400px) and (max-height:765px) and (min-height:571px){
+  .trip-catalog{max-height:211px}
+  #trip-list button{min-height:39px;padding:6px 10px}
+  .guided.driving.forest .touch-controls{bottom:29%}
+}
+
+body:not(.driving):is([data-view=detail],[data-view=lineup]) .touch-controls{display:none}
+body.guided:not(.driving) #club-shortcuts{display:none}
+#race-dialog [data-trip-next]:first-child{color:#152313;background:#c6f997}
+@media(min-height:571px) and (max-width:400px){
+  .forest #garage #enter-car{min-width:76px;padding:8px 10px}
+  .forest.driving #trail-tools{max-width:calc(100vw - var(--edge)*2 - 84px)}
+}
+@media(max-height:570px){
+  .forest #recovery{max-width:40vw}
+  .guided.driving.forest .toast{max-width:23vw;bottom:5px}
+}
+#trip-catalog-nav{position:sticky;bottom:0;display:flex;gap:8px;padding:5px 0 2px;background:#11202c}
+#trip-catalog-nav button{flex:1;background:#213342;color:#dcebf6;font-size:12px;padding:7px;border-radius:8px}
+#trip-catalog-nav button:hover{color:var(--gold)}
+#trip-catalog-nav[hidden],#trip-catalog-nav button[hidden]{display:none}
+#trip-catalog-nav:not([hidden]){box-shadow:0 -5px 10px -3px #0f1b28bb}
+@media(max-height:570px){#trip-catalog-nav button{padding:5px 4px;font-size:11px}}
+
+#trip-map{position:absolute;top:10px;right:10px;font-size:11px;font-weight:800;text-decoration:none;padding:7px 10px;background:#0a1a28e8;color:var(--gold);border-radius:8px}
+#trip-map:hover{background:#243643}
+@media(max-height:570px){#trip-map{top:5px;right:6px;padding:4px 7px;font-size:10px}}
+@media(max-width:480px) and (max-height:765px){#trip-map{top:5px;right:6px;padding:5px;font-size:10px}}
+@media(max-width:760px) and (min-height:501px){
+  body.driving:not(.forest):has(#meet-buttons:not([hidden])) .toast{top:auto;bottom:calc(16% + 32px);max-width:81vw;text-align:center}
+}
+@media(min-width:761px) and (min-height:571px) and (min-aspect-ratio:7/6){
+  body.driving:not(.forest):not(.guided) #club-button{margin-top:60px}
+  body.driving[data-lesson=garage] #club-button{margin-top:84px}
+}
+
+/* Keep the line referred to by the trip instructions visible on a phone.
+   The full card is a tap target. The large overview is opt-in. */
+@media(max-width:760px),(max-aspect-ratio:7/6),(max-height:570px){
+  body.driving:not(.forest,.photo-mode,[data-lesson=parking]) .map-card:has(#district-map:not([hidden])),
+  body.driving.racing:not(.photo-mode) .map-card{
+    display:block;position:absolute;top:137px;bottom:auto;padding:5px;border-radius:10px;
+  }
+  body.driving:not(.forest) .map-card #map-title,
+  body.driving:not(.forest) #district-map kbd{display:none}
+  body.driving:not(.forest) #minimap{width:clamp(110px,32vw,151px);margin:0}
+  body.driving:not(.forest) #district-map{
+    font-size:11px;line-height:16px;justify-content:center;gap:7px;margin-top:3px;touch-action:manipulation;
+  }
+  #district-map::before{content:'';position:absolute;inset:0;border-radius:inherit}
+  #district-map::after{content:'↗';font-size:13px}
+  .ring-map #district-map::after{content:'↙'}
+  body.driving.ring-map:not(.forest) #minimap{width:min(78vw,310px,38dvh)}
+  body.driving.ring-map:not(.forest) .map-card{z-index:5}
+  body.guided.driving:not(.forest) #meet-buttons{top:137px;max-width:49vw}
+}
+@media(min-height:571px) and (max-width:760px),(min-height:571px) and (max-aspect-ratio:7/6){
+  body.driving.ring-map:not(.forest):has(#meet-buttons:not([hidden])) .map-card{top:178px}
+  body.driving.racing:not(.photo-mode) .map-card{top:116px}
+}
+@media(max-height:570px){
+  body.driving:not(.forest,.photo-mode,[data-lesson=parking]) .map-card:has(#district-map:not([hidden])){top:99px}
+  body.driving:not(.forest) #minimap{width:clamp(91px,29vh,135px)}
+  body.driving.ring-map:not(.forest) #minimap{width:min(34vw,48vh)}
+  body.driving.racing:not(.photo-mode) .map-card{top:88px}
+  body.guided.driving:not(.forest) #meet-buttons{top:50px;max-width:31vw}
+}
+@media(max-height:520px) and (min-width:520px){
+  body.forest.guided.driving:not(.photo-mode):is([data-lesson=small],[data-lesson=large],[data-lesson=shore],[data-lesson=coastline],[data-lesson=grove],[data-lesson=northern],[data-lesson=trophy]) .map-card:not(:has(#trail-pin:not([hidden]))){
+    display:block;top:103px;bottom:auto;left:calc(var(--edge) + 150px);padding:4px;
+  }
+  body.forest.guided.driving:not(.photo-mode) .map-card:not(:has(#trail-pin:not([hidden]))) #minimap{
+    width:clamp(86px,26vh,115px);display:block;margin:0;
+  }
+}
+@media(min-height:571px) and (min-width:761px){
+  #trip-details:has(#trip-share:not([hidden])) .trip-scene{min-height:clamp(100px,20dvh,154px)}
+}
+
+@media(max-height:570px){
+  /* The club entry follows the compact portrait layout while driving. */
+  .driving #club-button{display:none}
+}
+@media(min-height:571px) and (max-width:760px),(min-height:571px) and (max-aspect-ratio:7/6){
+  body.driving:not(.forest,.racing) .touch-controls{bottom:max(159px,20dvh)}
+}
+@media(max-height:360px) and (min-width:520px){
+  body.driving.ring-map:not(.forest) .map-card{left:50%;transform:translateX(-50%);top:85px}
+  body.driving.ring-map:not(.forest) #minimap{width:53vh}
+  body.driving.racing:not(.photo-mode) .map-card{top:72px}
+  body.driving.racing:not(.photo-mode) #minimap{width:81px}
+  .racing .touch-controls{bottom:30%}
+  .racing #race-boost{bottom:17px}
+}
+
+@media(min-width:761px) and (min-height:571px) and (min-aspect-ratio:7/6) and (pointer:coarse){
+  body.driving:not(.forest,.photo-mode) .map-card{
+    display:block;bottom:18px;padding:7px;top:auto;
+  }
+  body.driving:not(.forest) .map-card #map-title,
+  body.driving:not(.forest) #district-map kbd{display:none}
+  body.driving:not(.forest) .map-card #minimap{width:clamp(128px,22vh,173px);margin:0}
+  body.driving.ring-map:not(.forest) .map-card #minimap{width:clamp(193px,38vh,330px)}
+  body.driving:not(.forest) #district-map{font-size:12px;line-height:20px;justify-content:center;gap:7px}
+  body.driving:not(.forest) #district-map::before{content:'';position:absolute;inset:0}
+  #district-map::after{content:'↗'}
+  .ring-map #district-map::after{content:'↙'}
+  body.driving:not(.forest,.racing) .touch-controls{bottom:38%}
+}
+
+/* Leave a clear route to the guide and the brake on compact phones. */
+@media(max-height:570px) and (max-width:519px){
+  body:not(.forest):not(.racing) header{height:46px}
+  nav{top:46px;height:36px}
+  #club-shortcuts{top:88px}
+  body.driving.guided:not(.forest,.racing) #trip-hud{top:auto;bottom:7px;max-width:calc(100vw - 24px);width:100%}
+  body.driving.guided:not(.forest,.racing) .mode-pill{top:auto;bottom:78px}
+  body.driving.guided:not(.forest,.racing) #garage{top:auto;bottom:108px!important}
+  body.driving.guided:not(.forest,.racing) footer{bottom:78px}
+  body.driving.guided:not(.forest,.racing) .hints{justify-content:flex-start}
+  body.driving.guided:not(.forest,.racing) .touch-controls{bottom:176px}
+}
+@media(min-width:520px) and (max-width:710px) and (max-height:570px){
+  nav{left:36%;gap:11px}
+  nav button{font-size:11px}
+  #race-open svg{display:none}
+  .actions label select{max-width:94px}
+  body.driving.guided:not(.racing) .touch-controls{bottom:40px}
+  body.driving.guided:not(.racing) #trip-hud{left:113px;transform:none;width:min(44vw,100vw - 325px);max-width:none}
+}
+
+
+#trip-read{margin-left:auto;white-space:nowrap;color:#97e6fb;padding:8px;
+  min-height:36px;border-radius:8px;background:#1f3543;font-size:12px}
+#trip-read:hover{color:#fff;background:#2c4b60}
+#trip-text #trip-steps,#trip-text #trip-share{margin-bottom:0}
+@media(min-width:520px) and (max-width:710px) and (max-height:570px){
+  .forest.guided.driving .toast{max-width:90px;padding:7px;overflow-wrap:anywhere}
+}
+@media(max-width:679px),(max-height:570px){
+  #trip-details:has(#trip-read:not([hidden])) #trip-thumb{display:none}
+  #trip-read{font-size:11px;padding:7px}
+  .trip-actions:has(#trip-read:not([hidden])){gap:7px}
+}
+@media(max-width:519px) and (max-height:570px){
+  body.driving:not(.forest,.racing,.guided) #trip-access{top:52px;left:auto;right:var(--edge)}
+  body.driving:not(.forest,.racing,.guided) .toast{top:51px;left:var(--edge);max-width:51vw;transform:none}
+  body.driving.racing:not(.photo-mode) .map-card{top:104px}
+  .forest.driving #garage{top:55px;bottom:auto!important}
+  .forest #garage #enter-car{min-width:72px;height:40px;padding:7px}
+  .forest.driving #trail-tools{max-width:calc(100vw - 2*var(--edge) - 78px);top:55px}
+  .forest.driving #trail-tools button{min-width:0;padding:5px 6px;min-height:40px}
+  .forest.driving #recovery{top:101px;max-width:calc(100vw - 2*var(--edge) - 106px);padding:6px}
+  .forest .winch-actions{flex-wrap:wrap}
+  .forest .winch-actions button{padding:9px 5px}
+  .forest.driving:not(.photo-mode) .map-card{display:block;top:101px;bottom:auto;padding:5px;width:100px}
+  .forest.driving .map-card #map-title{display:none}
+  .forest.driving .map-card #minimap{width:88px;display:block;margin:0}
+  .forest.driving .map-card #trail-pin:not([hidden]){width:100%;margin:0;gap:3px}
+  .forest.driving .mode-pill{top:auto;bottom:86px;right:var(--edge);left:auto}
+  .forest.driving .tach{display:none}
+  .forest.driving #speed{font-size:25px}
+  .forest.driving #trail-info{margin-top:4px}
+  .forest.driving .touch-controls{bottom:188px}
+  .forest.guided.driving #trip-hud{top:auto;bottom:7px;max-width:calc(100vw - 20px);width:100%}
+  .forest.guided.driving .toast{bottom:94px;max-width:calc(100vw - 2*var(--edge) - 150px)}
+  body.forest.driving:not(.racing):not(.photo-mode):not(.guided) #trip-access{top:auto;bottom:100px;left:var(--edge)}
+  .forest.driving:not(.guided) .toast{bottom:10px;max-width:84vw}
+}
+

@@ -12,6 +12,16 @@ lighting adjustments and wheel pivots for interaction. The source is titled
 2020. It is used to represent the same ZC33S body generation as the user's
 2018 car. This is an approximate representation of that individual vehicle.
 
+Mitsubishi Pajero Mini H58A, 2009, White Pearl Select 4WD
+Original stylised mesh, cabin, running gear, lamps, badges, plate and
+winch modelled for this project in Blender with tooling/coachwork/pajero.py.
+Exports pajero-h58a.glb and ../rain/pajero-h58a.glb use glTF Transform and
+Meshopt. Dimensions, equipment and visual references from the Drom catalogue
+https://www.drom.ru/catalog/mitsubishi/pajero_mini/54952/
+https://www.drom.ru/catalog/mitsubishi/pajero_mini/g_2008_321/
+No catalogue photos or third-party vehicle meshes are embedded. The winch is
+a game accessory. Manufacturer marks identify the depicted vehicle.
+
 Suzuki Jimny model
 
 Title: 2018 Suzuki Jimny (unrefined version)
@@ -209,3 +219,44 @@ Rebuild with tooling/polustrovo.py from the official API map extract
 https://api.openstreetmap.org/api/0.6/map.json?bbox=30.393,59.955,30.409,59.966
 Lane widths, street furniture, turning zones, distant skyline and pleasure boat
 are artistic approximations for free driving.
+
+Shapki quarries and the Feodosiyskaya / Polyustrovskiy district
+© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright
+The extracted and adapted databases ../shapki.js and ../feodosiyskaya.js are
+available under ODbL 1.0. Their source areas are
+https://api.openstreetmap.org/api/0.6/map.json?bbox=31.174,59.577,31.206,59.596
+https://api.openstreetmap.org/api/0.6/map.json?bbox=30.391,59.954,30.423,59.970
+Rebuild with tooling/shapki.py and tooling/feodosiyskaya.py respectively.
+Heights, ground composition, obstacles, signposts, lane and bay widths, facades,
+and turning pads are artistic interpretations. Some footpaths and short
+connectors have been made driveable for gameplay. This is not a navigation map.
+The Jimny uses a procedural roof treatment. Both 4x4s use runtime mud masks.
+The ford, peat, rock steps, connecting game segments, lookout markers,
+winch equipment, tree atlas, reeds and water lilies are original additions.
+The trophy route follows part of the mapped road beside quarry 5. Water
+depths and terrain heights are simulated and unsuitable for navigation.
+
+Forest textures from Poly Haven, CC0 1.0 https://polyhaven.com/license
+Pine Bark by Dimitrios Savva https://polyhaven.com/a/pine_bark
+Forest Ground 04 by Rob Tuytel and Rico Cilliers https://polyhaven.com/a/forest_ground_04
+Gravelly Sand by Dario Barresi https://polyhaven.com/a/gravelly_sand
+Brown Mud 02 by Rob Tuytel https://polyhaven.com/a/brown_mud_02
+
+Avtochatik 2.0 adaptations: new H58A glazing, lamp and wheel details;
+H58A / JB74 paint UVs and BVH-baked occlusion, dirt and finish data.
+Four Meshopt levels per imported car, with reduced wheel geometry and
+consolidated Jimny trim on the distant versions. The same credits and
+licenses as for each vehicle above apply to all its derived versions.
+Terrain brown-mud.ktx2 is a mipmapped version of brown_mud_02_Diffuse.jpg.
+KTX2 transcoder and helper licenses are in ../codecs/.
+
+Saint Petersburg, Shapki North and road guide, 2026-12-27
+© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright
+The additional adapted data in ../north.js, ../neighbourhood.js and
+../../city/lanes.js are provided under ODbL 1.0. See CITY-DATA.md.
+The geometry files in ../district/ and map view in ../../route-map.html
+are derived from those data. Local inspection of Yandex Panoramas was
+used as a visual reference only. See CITY-SOURCES.md for locations and years.
+Maple, route previews and textures of the additional residential buildings
+were rendered for this project. The foliage upgrade separates clustered
+branches and leaves of the original Blender tree. No street photos are included.
