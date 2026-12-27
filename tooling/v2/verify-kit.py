@@ -32,7 +32,7 @@ def place(name,content):
     if not name.startswith(prefix) or '\\' in name or p.is_absolute() or p.as_posix()!=name or any(part.startswith('.') for part in p.parts):
         raise ValueError(name)
     rel=name[len(prefix):]
-    if rel.startswith('server/data/') or '/__review' in name or p.suffix.lower() in ['.db','.sqlite','.pem','.key']:
+    if rel.startswith('server/data/') or ('/__review' in name and not (sources and rel=='dist/__review.html')) or p.suffix.lower() in ['.db','.sqlite','.pem','.key']:
         raise ValueError(name)
     if not sources:
         if rel.split('/')[0] not in ['dist','server','data','START.md','CITY-DATA.md','CITY-SOURCES.md']:

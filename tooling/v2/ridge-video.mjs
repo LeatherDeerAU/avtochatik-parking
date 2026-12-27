@@ -29,7 +29,7 @@ try{
    lab.orient=()=>{
      const f=window.pos,theta=angle==='side'?.29*Math.cos(f/113)-.05:angle==='low'?.13+.29*Math.cos(f/74):-.24;
      const pivot=g.position,offset=new T.Vector3(-Math.cos(theta),0,Math.sin(theta)).applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y);
-     const rear=angle==='rear',low=angle==='low'||rear,d=low?2.24:4.15;
+     const rear=angle==='rear',low=angle==='low'||rear,d=low?2.24:4.65;
      const focus=pivot.clone();
      if(low)focus.add(new T.Vector3(0,0,rear?-1.045:1.215).applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y));
      const eye=focus.clone().addScaledVector(offset,d);
@@ -41,26 +41,27 @@ try{
        const pass=(start,end)=>T.MathUtils.smoothstep(f,start-8,start)*(1-T.MathUtils.smoothstep(f,end,end+8));
        camera.near=.08+.68*pass(108,134)+.9*pass(235,248);
      }
-     camera.position.copy(eye);camera.fov=low?46:33;
+     if(!low)camera.near=2.79;
+     camera.position.copy(eye);camera.fov=low?46:36;
      camera.lookAt(look);camera.updateProjectionMatrix();camera.updateMatrixWorld();
    };
    const rows=window.rows=[],ground=lab.trail.ground;
-   const details=lab.scene.getObjectByName('Jimny close detail');
+   const details=lab.scene.getObjectByName(car.assetName==='jimny-jb74'?'Jimny close detail':'Pajero close detail');
    const springs=details?.children.find(m=>m.geometry?.type==='TubeGeometry');
    const matrix=new T.Matrix4();
    lab.graphics=()=>{
      const wheels=car.wheels.map(w=>{
        const a=w.pivot.position,point=a.clone().applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y).add(g.position);
        const y=ground.sample(point.x,point.z).y;
-       return {name:w.corner,x:a.x,y:a.y,z:a.z,angle:w.pivot.rotation.z,spin:w.spin.rotation.x,gap:point.y-y-.354,
-         travel:a.clone().applyQuaternion(body.quaternion.clone().invert()).y-.354};
+       return {name:w.corner,x:a.x,y:a.y,z:a.z,angle:w.pivot.rotation.z,steer:w.pivot.rotation.y,spin:w.spin.rotation.x,gap:point.y-y-car.wheelRadius,
+         travel:a.clone().sub(body.position).applyQuaternion(body.quaternion.clone().invert()).y-car.wheelRadius};
      });
      const lengths=[];
      if(springs?.count===4&&details.visible)for(let i=0;i<4;i++){
        springs.getMatrixAt(i,matrix);
        lengths.push(new T.Vector3().setFromMatrixScale(matrix).y);
      }
-     rows.push({f:window.pos,lengths,z:g.position.z,speed:state.speed,roll:body.rotation.z,pitch:body.rotation.x,wheels});
+     rows.push({f:window.pos,body:body.position.toArray(),lengths,z:g.position.z,speed:state.speed,roll:body.rotation.z,pitch:body.rotation.x,wheels});
    };
    window.draw=i=>{
      window.pos=i;window.stepRender(window.t0+i*1000/60);
@@ -90,11 +91,16 @@ try{
  const frames=await p.evaluate(()=>window.rows);
  writeFileSync(dir+'/poses.json',JSON.stringify(frames));
  assert.equal(frames.length,Number(end));
- if(model==='jimny'&&frames.length>=240){
+ if(frames.length>=240){
+   const mini=model==='pajero',bump=mini?.093:.11,droop=mini?.128:.155;
+   for(const {wheels} of frames)for(const w of wheels){
+     assert(w.travel<=bump+.00001&&w.travel>=-droop-.00001,w.name+' suspension travel '+w.travel);
+     assert(w.gap>-.005,w.name+' below ground '+w.gap);
+   }
    for(let i=0;i<4;i++){
      const lengths=frames.map(row=>row.lengths[i]);
      assert.ok(lengths.every(v=>v>.08&&v<1));
-     assert.ok(Math.max(...lengths)-Math.min(...lengths)>.1);
+     assert.ok(Math.max(...lengths)-Math.min(...lengths)>(model==='jimny'?.1:.07));
    }
  }
  assert.deepEqual(p.errors,[]);

@@ -16,13 +16,14 @@ if [ -d "$PWD/outputs/after-rain/toolchain" ]; then
 fi
 mkdir -p "$TMPDIR/.thumbnails/large" "$XDG_CACHE_HOME" "$BLENDER_USER_CONFIG" outputs/coachwork
 python3.13 -c 'import bpy; print("Blender", bpy.app.version_string)'
-node tooling/coachwork/prepare.mjs
 for key in pajero-h58a jimny-jb74; do
   python3.13 tooling/coachwork/"${key%-*}".py
+  python3.13 tooling/coachwork/clearance.py "$key"
   python3.13 tooling/coachwork/finish_v2.py "$key"
   node tooling/coachwork/pack.mjs "$key"
 done
 if [ "${1:-}" = --all ]; then
+  node tooling/coachwork/prepare.mjs
   python3.13 tooling/coachwork/swift.py
   node tooling/coachwork/pack.mjs swift-zc33s
   for car in passat golf cayman univ; do
@@ -35,5 +36,7 @@ else
   node tooling/coachwork/distance.mjs pajero-h58a jimny-jb74
   node tooling/coachwork/precision.mjs --apply pajero-h58a jimny-jb74
 fi
+node tooling/v2/jimny-check.mjs
 node tooling/v2/paint.mjs
+python3.13 tooling/coachwork/showroom.py
 node tooling/v2/assets.mjs

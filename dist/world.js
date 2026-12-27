@@ -1,4 +1,4 @@
-import {jimnyDetail} from './jimny-detail.js';
+import {offroadDetail} from './jimny-detail.js';
 import {missionSites} from './mission-sites.js';
 import {showroom} from './showroom.js';
 import {prepareFinishes,finishMaps} from './finish.js';
@@ -456,7 +456,7 @@ function provision(i){
     if(i===0)swiftLED=swiftDetails(car);
     addCarLabel(car,carDescriptions[i].badge||carDescriptions[i].owner,carDescriptions[i].color);
     await Promise.all([vehicleLevels([car]),finishMaps(car)]);
-    if(i===1)car.updateDetails=jimnyDetail(scene,car);
+    if(i===1||i===7)car.updateDetails=offroadDetail(scene,car);
     // Never stage an unfinished model. A failed transfer can be retried
     // while continuing to drive the current car in the previous scene.
     car.group.visible=false;
@@ -1710,7 +1710,7 @@ function renderFrame(delta,frameTime){
   }
   if(state.driving&&!state.photo&&minimapVisible&&(!showRing||hudTick))drawMinimap(delta);
   if(carLOD(camera,inForest()||state.driving||view==='detail'?state.participant:-1,races.foe))dirtyScene=true;
-  cars[1]?.updateDetails(camera,state.participant===1&&(state.driving||inForest()));
+  for(const i of [1,7])cars[i]?.updateDetails(camera,state.participant===i&&(state.driving||inForest()));
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=inForest()?
     dirtyScene||Math.abs(state.speed)>.01||Math.abs(state.haul)>.01||

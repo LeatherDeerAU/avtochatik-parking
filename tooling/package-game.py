@@ -19,7 +19,7 @@ FILES = {
         campus-canopies.js campus-landmarks.js car-labels.js career.js courses.js
         daily.js directions.js district.js feodosiyskaya.js ferrum-architecture.js finish.js
         fleet-cars.js footprint-collision.js ghost.js handling.js imported-cars.js
-        journey.js minimap.js motor-audio.js parked-cars.js parked-contact.js parking-layout.js
+        jimny-detail.js mission-sites.js mission-map.js showroom.js journey.js minimap.js motor-audio.js parked-cars.js parked-contact.js parking-layout.js
         parking-surfaces.js parking-task.js passat.js perf.js polustrovo.js
         race-lights.js races.js rain.js road-effects.js route-book.js sports-courts.js
         standings.js street-detail.js surface-layout.js tree-fade.js triumph-model.js
@@ -72,6 +72,8 @@ def assets():
     for name in ['paint-normal', 'pajero-h58a-orm', 'jimny-jb74-orm']:
         for ext in ['png','ktx2']:
             yield f'surface/{name}.{ext}'
+    yield 'surface/outcrop.jpg'
+    yield 'surface/outcrop-n.jpg'
     yield 'surface/brown-mud.ktx2'
     yield 'codecs/basis_transcoder.wasm'
     for key in ROUTES:

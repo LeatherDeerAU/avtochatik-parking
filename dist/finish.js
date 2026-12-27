@@ -30,6 +30,10 @@ async function load(name,source){
   if(!t)t=await plain.loadAsync(asset(source||'surface/'+name+'.png'));
   t.colorSpace=source?T.SRGBColorSpace:T.NoColorSpace;
   if(!t.isCompressedTexture)t.flipY=!!source;
+  if(name==='paint-normal'){
+    t.wrapS=t.wrapT=T.RepeatWrapping;
+    t.repeat.set(8,8);
+  }
   t.name=name;
   t.anisotropy=4;
   return t;
@@ -44,14 +48,15 @@ export async function finishMaps(car){
   if(name!=='pajero-h58a'&&name!=='jimny-jb74')return;
   const [orm,normal]=await Promise.all([texture(name+'-orm'),texture('paint-normal')]);
   car.modelParts[0].traverse(mesh=>{
-    if(!mesh.isMesh||!['H58A White Pearl','H58A pearl cladding','Color_F03'].includes(mesh.material.name))return;
+    if(!mesh.isMesh||!['H58A White Pearl','H58A pearl cladding','Color_F03','Grained polymer','Obsidian roof'].includes(mesh.material.name))return;
     if(!mesh.geometry.attributes.uv)throw Error('Missing coat UVs '+name);
     const m=mesh.material;
     m.aoMap=m.roughnessMap=m.metalnessMap=orm;
     m.aoMapIntensity=.66;
     m.normalMap=normal;
-    m.normalScale.set(.115,.115);
-    m.metalness=m.name==='H58A pearl cladding'?.27:name==='pajero-h58a'?.46:.28;
+    m.normalScale.setScalar(m.name==='Grained polymer'?.095:.043);
+    if(m.name==='Grained polymer')m.roughness=.66;
+    else if(m.name!=='Obsidian roof')m.metalness=m.name==='H58A pearl cladding'?.27:name==='pajero-h58a'?.46:.28;
     m.needsUpdate=true;
   });
 }

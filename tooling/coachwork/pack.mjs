@@ -1,3 +1,4 @@
+import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {writeFile} from 'node:fs/promises';
 import {strict as assert} from 'node:assert';
@@ -5,7 +6,7 @@ const require=createRequire(new URL('../../model-sources/passat/package.json',im
 const {NodeIO}=require('@gltf-transform/core');
 const {ALL_EXTENSIONS,EXTMeshoptCompression}=require('@gltf-transform/extensions');
 const {weld,prune,joinPrimitives,reorder}=require('@gltf-transform/functions');
-const {MeshoptDecoder,MeshoptEncoder}=await import(require.resolve('meshoptimizer'));
+const {MeshoptDecoder,MeshoptEncoder}=await import(pathToFileURL(require.resolve('meshoptimizer')).href);
 await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready]);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const name=process.argv[2]||'swift-zc33s';
@@ -13,7 +14,7 @@ const d=await io.read('outputs/coachwork/'+name+'.glb');
 const root=d.getRoot();
 const groups=new Map();
 for(const node of root.listNodes()){
-  if(node.getParentNode()||!node.getMesh()||node.getExtras().wheel||node.getExtras().caliperFor)continue;
+  if(node.getParentNode()||!node.getMesh()||node.getExtras().wheel||node.getExtras().caliperFor||node.getExtras().suspension)continue;
   if(node.getName().startsWith('PassatGlass'))continue;
   const offset=node.getTranslation();
   assert(offset.every(x=>Math.abs(x)<.00001),'Expect zero body origins');

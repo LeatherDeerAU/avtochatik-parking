@@ -11,41 +11,69 @@ registerHooks({resolve(id,context,next){
 const T=await import('three');
 const {GLTFLoader}=await import('../../dist/assets/GLTFLoader.js');
 const {MeshoptDecoder}=await import('../../dist/assets/meshopt_decoder.module.js');
-const {cleanJimnyShell}=await import('../../dist/jimny-detail.js');
+
 const {rigWheels}=await import('../../dist/fleet-cars.js');
-for(const file of ['models/jimny-jb74','lod/jimny-jb74-l1','rain/jimny-jb74','lod/jimny-jb74-l3']){
-  const data=readFileSync(new URL('../../dist/assets/'+file+'.glb',import.meta.url));
-  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-    .parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
-  const group=new T.Group(),parts=[],calipers=[];
-  group.add(scene);
-  scene.traverse(o=>{
-    if(o.userData.wheel)parts.push(o);
-    if(o.userData.caliperFor)calipers.push(o);
-  });
-  const wheels=rigWheels(group,scene,parts,calipers);
-  const position=new T.Vector3(),v=new T.Vector3();
-  function count(){
-    const total=[0,0,0,0];
+const EPS=.0001;
+for(const mini of [false,true]){
+  const name=mini?'pajero-h58a':'jimny-jb74',radius=mini?.3305:.354;
+  for(const [tier,dir] of ['models','lod','rain','lod'].entries()){
+    const file=dir+'/'+name+(dir==='lod'?'-l'+tier:'')+'.glb';
+    const data=readFileSync(new URL('../../dist/assets/'+file,import.meta.url));
+    const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+      .parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
+    const group=new T.Group(),parts=[],calipers=[],lights=new Set();
+    group.add(scene);
+    let tris=0,rest=0;
     scene.traverse(o=>{
-      if(!o.isMesh||o.material.name==='Satin graphite')return;
-      const {index,attributes}=o.geometry;
-      for(let j=0;j<index.count;j+=3){
-        position.set(0,0,0);
-        for(let k=0;k<3;k++)position.add(v.fromBufferAttribute(attributes.position,index.getX(j+k)));
-        position.multiplyScalar(1/3).applyMatrix4(o.matrixWorld);
-        wheels.forEach(({pivot:{position:c}},i)=>{
-          const radius=Math.hypot(position.y-c.y,position.z-c.z);
-          if(radius>.17&&radius<.255&&Math.abs(position.x-c.x)<.15)total[i]++;
-        });
+      if(o.userData.wheel)parts.push(o);
+      if(o.userData.suspension)rest++;
+      if(o.userData.caliperFor)calipers.push(o);
+      if(o.isMesh){
+        tris+=o.geometry.index.count/3;
+        if(o.material.userData.lightRole)lights.add(o.material.userData.lightRole);
+        if(['Color_F03','H58A White Pearl','H58A pearl cladding','Grained polymer','Obsidian roof'].includes(o.material.name))
+          assert(o.geometry.attributes.uv);
       }
     });
-    return total;
+    assert.equal(rest,1);assert.equal(calipers.length,4);
+    assert.deepEqual(lights,new Set(['headlight','brake']));
+    const wheels=rigWheels(group,scene,parts,calipers);
+    const bounds=new T.Box3().setFromObject(group,true),size=bounds.getSize(new T.Vector3());
+    assert.deepEqual(wheels.map(w=>w.corner),mini?['FL','FR','RL','RR']:['Roll_FN','Roll_FP','Roll_RN','Roll_RP']);
+    assert(Math.abs(size.z-(mini?3.395:3.55))<.001);
+    if(!tier){
+      assert(tris<120000&&tris>50000);
+      assert(Math.abs(bounds.min.y)<EPS);
+      assert(Math.abs(size.z-(mini?3.395:3.55))<EPS);
+      assert(Math.abs(size.y-(mini?1.635:1.73))<.001);
+    }
+    const p=new T.Vector3(),axis=new T.Vector3();
+    for(const w of wheels){
+      const s=w.pivot.position.x>0?1:-1;
+      const z=mini?(w.front?1.145:-1.135):(w.front?1.209101:-1.040899);
+      const x=s*(mini?.635:w.front?.698:.704);
+      const c=calipers.find(o=>o.userData.caliperFor===w.corner);
+      assert.equal(c.parent,w.pivot);
+      assert(w.pivot.position.distanceTo(new T.Vector3(x,radius,z))<1e-6);
+      assert.equal(w.radius,radius);
+      let peak=0;
+      w.spin.traverse(o=>{
+        if(!o.isMesh||o.material.name!=='Tyre')return;
+        for(let i=0;i<o.geometry.attributes.position.count;i++){
+          p.fromBufferAttribute(o.geometry.attributes.position,i).applyMatrix4(o.matrixWorld);
+          peak=Math.max(peak,Math.hypot(p.y-radius,p.z-z));
+        }
+      });
+      assert(Math.abs(peak-radius)<.001);
+      const q=c.quaternion.clone();
+      for(const steer of [-.47,0,.47]){
+        w.pivot.rotation.y=w.front?steer:0;w.spin.rotation.x+=1.063;
+        group.updateMatrixWorld(true);
+        assert(c.quaternion.angleTo(q)<1e-6);
+        assert(w.spin.getWorldPosition(axis).distanceTo(w.pivot.position)<1e-6);
+        assert(c.getWorldPosition(p).distanceTo(axis)<1e-6);
+      }
+    }
+    console.log(file,tris,'tri',size.toArray().map(x=>x.toFixed(5)),'m');
   }
-  const before=count();
-  cleanJimnyShell(scene,wheels,file.startsWith('models/'));
-  const after=count();
-  console.log(file,before,'=>',after);
-  assert.ok(before.every(n=>n>0));
-  assert.deepEqual(after,[0,0,0,0]);
 }

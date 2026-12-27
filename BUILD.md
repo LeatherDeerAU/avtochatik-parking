@@ -61,6 +61,30 @@ node tooling/v2/assets.mjs
 
 Клён разбит на несущий силуэт и мелкие листья на тех же ветках. Изменяя размеры дерева, заново проверь охватывающую сферу в `dist/street-detail.js`. Для проверки видимости в `tooling/fixtures/maple-r2` сохранена ранняя версия. В странице подменяется только часть про деревья. Для сравнения дальнего плана в `tooling/fixtures/maple-1` сохранены предыдущий клён и его шейдер. Границу перехода проверяет `tooling/test-tree-lod.mjs`.
 
+### Jimny JB74 и Pajero Mini H58A
+
+У обеих машин своя управляющая сетка в `tooling/coachwork/studio.py`. Параметры находятся в `config`, скрипты `jimny.py` и `pajero.py` выбирают модель. После сборки в `outputs/coachwork` лежат три варианта каждой сцены. Исходная геометрия сохраняется в `<модель>.blend`, результат с UV для окраски в `<модель>-v2.blend`. Управляющая сетка с Catmull–Clark находится в отключённой коллекции `Design guides · excluded`. Оставь её выключенной при экспорте. Модификаторы панелей применяются при построении, поэтому для изменения формы с повторной посадкой панелей нужно заново запустить скрипт. Карты ORM и нормалей подключает клиент из `dist/assets/surface`.
+
+Файл `<модель>-studio.blend` содержит встроенные карты, камеру, свет и пол. Для рендера в Cycles нажми F12. Чтобы получить два PNG из командной строки после сборки карт, запусти `python3.13 -B tooling/coachwork/showroom.py --render` в том же окружении. Для быстрого предпросмотра подойдёт `--preview`.
+
+Переменная `COACH_PASS` принимает 1 для силуэта, 2 для панелей и 3 для деталей. По умолчанию выбран третий проход. Для чернового просмотра задай её при запуске одного из двух Python-скриптов, затем передай тот же номер вторым аргументом `coach-review.mjs`. Для полной пересборки удали переменную из окружения. Проверка `clearance.py` сопоставляет шины с неподвижными деталями в 96 положениях для каждой машины. Проверка `jimny-check.mjs` читает готовые GLB обеих машин на всех четырёх уровнях.
+
+После запуска сервера разработки в режиме тренировки можно получить снимки и телеметрию. Укажи порт в `GAME_PORT`, если он отличается от 4361. Студия доступна в этой копии по `/__review.html?model=jimny&studio=1`. Для двух других машин подставь `pajero` или `swift`.
+
+```sh
+node tooling/v2/jimny-check.mjs
+node tooling/v2/coach-review.mjs outputs/coachwork/review
+node tooling/v2/coach-roads.mjs outputs/coachwork/roads
+node tooling/v2/ridge-video.mjs outputs/coachwork/jimny-road side 420 jimny
+node tooling/v2/ridge-video.mjs outputs/coachwork/pajero-road side 420 pajero
+python3.13 -B tooling/coachwork/clearance.py jimny-jb74 outputs/coachwork/jimny-road/poses.json
+python3.13 -B tooling/coachwork/clearance.py pajero-h58a outputs/coachwork/pajero-road/poses.json
+```
+
+Для двух команд Python используй окружение с bpy. С файлом `poses.json` проверка воспроизводит смещение и наклон кузова, поворот, развал и вращение каждой шины относительно него. Для каждого кадра проверяется пересечение протектора и боковины с неподвижной геометрией кузова, включая подкрылки и сиденья.
+
+Команда `node tooling/v2/thumbs.mjs --offroad` заменяет превью внедорожников в гараже. После обновления обложек запусти `node tooling/v2/assets.mjs`.
+
 ## Лаборатория
 
 ```sh
@@ -200,4 +224,3 @@ node tooling/v2/traffic-lab.mjs traffic
 node tooling/v2/crossing-room.mjs crossing-room
 node tooling/v2/storm.mjs storm
 ```
-

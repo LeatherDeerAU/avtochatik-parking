@@ -13,8 +13,8 @@ lighting adjustments and wheel pivots for interaction. The source is titled
 2018 car. This is an approximate representation of that individual vehicle.
 
 Mitsubishi Pajero Mini H58A, 2009, White Pearl Select 4WD
-Original stylised mesh, cabin, running gear, lamps, badges, plate and
-winch modelled for this project in Blender with tooling/coachwork/pajero.py.
+Original body cage, panels, cabin, running gear, lamps, badges, plate and
+fairlead created in Blender with tooling/coachwork/pajero.py and studio.py.
 Exports pajero-h58a.glb and ../rain/pajero-h58a.glb use glTF Transform and
 Meshopt. Dimensions, equipment and visual references from the Drom catalogue
 https://www.drom.ru/catalog/mitsubishi/pajero_mini/54952/
@@ -22,7 +22,14 @@ https://www.drom.ru/catalog/mitsubishi/pajero_mini/g_2008_321/
 No catalogue photos or third-party vehicle meshes are embedded. The winch is
 a game accessory. Manufacturer marks identify the depicted vehicle.
 
-Suzuki Jimny model
+Suzuki Jimny Sierra JB74, driving model (jimny-jb74.glb and LODs)
+New Blender surfaces, trim, cabin, tyres and rolling assemblies constructed
+from dimensional data using tooling/coachwork/jimny.py and studio.py.
+Reference for dimensions and general appearance
+https://www.suzuki.co.jp/suzuki_digital_library/pdf/1_auto/jimnysmall/195.pdf
+No external vehicle mesh or photographic textures are used in this build.
+
+Suzuki Jimny model (legacy jimny.glb / jimny.opt.glb only)
 
 Title: 2018 Suzuki Jimny (unrefined version)
 Author: @ShreyanshChaurasia_12 (shreyanshchaurasia13)
@@ -83,7 +90,7 @@ Vehicle delivery optimization
 
 swift.opt.glb, jimny.opt.glb and passat.opt.glb use lossless Meshopt compression.
 Source attribution/licenses above also apply to these derived files.
-Jimny axle calibration retains 3.550 m length and restores 2.250 m wheelbase,
+Legacy Jimny axle calibration retains 3.550 m length and restores 2.250 m wheelbase,
 moving axle/arch regions without stretching tyres. Stock tyre specification
 and model trim are not confirmed for the individual vehicle.
 Suzuki specification: https://www.suzuki.co.jp/suzuki_digital_library/pdf/1_auto/jimnysmall/195.pdf
@@ -193,8 +200,8 @@ The added detail is an artistic approximation of production cars.
   Visual and dimensional reference, not included as a texture:
   https://www.globalsuzuki.com/globalnews/2017/0913.html
   https://www.globalsuzuki.com/automobile/lineup/swiftsport/img/slide/key_img03.jpg
-- jimny-jb74.glb (ShreyanshChaurasia_12): revised proportions and axles,
-  arch liners and extensions, indicators, lamps, hinges and door gaps.
+- Legacy Jimny fixture only (ShreyanshChaurasia_12): revised proportions and
+  axles, arch liners, lamps, hinges and gaps. The current JB74 is credited above.
 - passat-gt.glb (Merc_TV): continuous tyre profiles with tread grooves,
   independent calipers, wheel trim and emitters following the lenses.
 - golf-gt.glb (Nieve5677) and cayman-gt.glb (Mona x Supercars): revised
@@ -230,7 +237,7 @@ Rebuild with tooling/shapki.py and tooling/feodosiyskaya.py respectively.
 Heights, ground composition, obstacles, signposts, lane and bay widths, facades,
 and turning pads are artistic interpretations. Some footpaths and short
 connectors have been made driveable for gameplay. This is not a navigation map.
-The Jimny uses a procedural roof treatment. Both 4x4s use runtime mud masks.
+The JB74 uses a separate painted roof. Both 4x4s use runtime mud masks.
 The ford, peat, rock steps, connecting game segments, lookout markers,
 winch equipment, tree atlas, reeds and water lilies are original additions.
 The trophy route follows part of the mapped road beside quarry 5. Water
@@ -245,7 +252,7 @@ Brown Mud 02 by Rob Tuytel https://polyhaven.com/a/brown_mud_02
 Avtochatik 2.0 adaptations: new H58A glazing, lamp and wheel details;
 H58A / JB74 paint UVs and BVH-baked occlusion, dirt and finish data.
 Four Meshopt levels per imported car, with reduced wheel geometry and
-consolidated Jimny trim on the distant versions. The same credits and
+simplified trim on the distant versions. The same credits and
 licenses as for each vehicle above apply to all its derived versions.
 Terrain brown-mud.ktx2 is a mipmapped version of brown_mud_02_Diffuse.jpg.
 KTX2 transcoder and helper licenses are in ../codecs/.

@@ -23,7 +23,7 @@ function syncPose(car,body,wheels){
     to.pivot.rotation.y=from.pivot.rotation.y;
     if(from.pivot.userData?.restY!==undefined){
       to.pivot.rotation.z=from.pivot.rotation.z;
-      to.pivot.position.y=from.pivot.position.y;
+      to.pivot.position.copy(from.pivot.position);
     }
     if(from.pivot.scale)to.pivot.scale.copy(from.pivot.scale);
     to.spin.rotation.x=from.spin.rotation.x;

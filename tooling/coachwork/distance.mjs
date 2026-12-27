@@ -1,10 +1,11 @@
+import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {strict as assert} from 'node:assert';
 const require=createRequire(new URL('../../model-sources/passat/package.json',import.meta.url));
 const {NodeIO}=require('@gltf-transform/core');
 const {ALL_EXTENSIONS}=require('@gltf-transform/extensions');
-const {simplifyPrimitive,meshopt,weld,prune,joinPrimitives}=require('@gltf-transform/functions');
-const {MeshoptDecoder,MeshoptEncoder,MeshoptSimplifier}=await import(require.resolve('meshoptimizer'));
+const {simplifyPrimitive,meshopt,weld,prune}=require('@gltf-transform/functions');
+const {MeshoptDecoder,MeshoptEncoder,MeshoptSimplifier}=await import(pathToFileURL(require.resolve('meshoptimizer')).href);
 await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready,MeshoptSimplifier.ready]);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder,'meshopt.encoder':MeshoptEncoder});
 // Collapse duplicated vertices across UV / sharp-edge seams on distant cars.
@@ -18,7 +19,7 @@ const distantSimplifier={
 // position-only collapse can copy an inward-facing normal across a whole
 // door without moving the surface by a millimetre. Minimise shading error
 // on the shell as well, preserving the original corner normals.
-function simplifyFinish(p,weight,[indices,pos,stride,target,error,flags]){
+function simplifyFinish(p,weight,[indices,pos,stride,target,error,flags],locks=null){
   const normals=p.getAttribute('NORMAL'),uv=p.getAttribute('TEXCOORD_0');
   const weights=[weight,weight,weight];
   if(uv)weights.push(.04,.04);
@@ -28,8 +29,8 @@ function simplifyFinish(p,weight,[indices,pos,stride,target,error,flags]){
     if(uv){uv.getElement(i,st);a.set(st,i*fields+3)}
   }
   assert.equal(pos.length/stride,a.length/fields);
-  return MeshoptSimplifier.simplifyWithAttributes(indices,pos,stride,a,fields,weights,null,
-    target,error,[...flags,'Permissive','Prune','RegularizeLight']);
+  return MeshoptSimplifier.simplifyWithAttributes(indices,pos,stride,a,fields,weights,locks,
+    target,error,[...flags,'Permissive',...(locks?[]:['Prune']),'RegularizeLight']);
 }
 const validator=require('node:fs').existsSync('tooling/fixtures/gltf-validator/index.js')
   ? require('../../tooling/fixtures/gltf-validator') : require('gltf-validator');
@@ -41,10 +42,10 @@ await fs.mkdir('outputs/coachwork',{recursive:true});
 const levels=[null,{ratio:.42,error:.0016,steps:48},{ratio:.135,error:.006,steps:28},{ratio:.038,error:.022,steps:14}];
 // Revolve a shoulder / sidewall profile around the actual axle. The original
 // tyre centres and the outer rolling radius are unchanged at every distance.
-function tyre(d,p,n,name,level,spare=false){
-  const r=spare?.362:n.getExtras().radius,steps=levels[level].steps;
+function tyre(d,p,n,name,level){
+  const r=n.getExtras().radius,steps=levels[level].steps;
   const pos=p.getAttribute('POSITION');
-  const w=spare?.09278:Math.max(-pos.getMin([])[0],pos.getMax([])[0]);
+  const w=Math.max(-pos.getMin([])[0],pos.getMax([])[0]);
   const lugged=level===1&&name.startsWith('jimny');
   const hub=name.startsWith('swift')?.70:.575;
   const profile=level===1?[[-.87,hub],[-1,.76],[-.98,.89],[-.81,.985],[-.65,1],[-.45,.99],[-.31,1],[.31,1],[.45,.99],[.65,1],[.81,.985],[.98,.89],[1,.76],[.87,hub]]:
@@ -89,63 +90,10 @@ function tyre(d,p,n,name,level,spare=false){
       for(let j=0;j<4;j++){const k=(j+1)%4;face(a[j],b[j],b[k],a[k])}
     }
   }
-  if(spare){
-    // L0 spare bounds measured after import in body coordinates. The black
-    // wheelhouse liners use this primitive too, so retain them byte-for-byte
-    // before compression instead of replacing all rubber behind the car.
-    const centre=[-.073198,.993798,-1.682222];
-    for(let i=0;i<xyz.length;i+=3){
-      const x=xyz[i],nx=normal[i];
-      xyz[i]=centre[0]+xyz[i+1];xyz[i+1]=centre[1]+xyz[i+2];xyz[i+2]=centre[2]+x;
-      normal[i]=normal[i+1];normal[i+1]=normal[i+2];normal[i+2]=nx;
-    }
-    const original=p.getIndices().getArray(),N=p.getAttribute('NORMAL'),ids=new Map(),tmp=[];
-    const near=i=>{
-      const [x,y,z]=pos.getElement(i,tmp);
-      return z<-1.49&&Math.hypot(x-centre[0],y-centre[1])<.38;
-    };
-    let kept=0;
-    for(let i=0;i<original.length;i+=3){
-      const tri=original.subarray(i,i+3);
-      if(near(tri[0])){assert(tri.every(near));continue}
-      assert(!tri.some(near));kept++;
-      for(const j of tri){
-        if(!ids.has(j)){
-          ids.set(j,xyz.length/3);xyz.push(...pos.getElement(j,tmp));normal.push(...N.getElement(j,tmp));
-        }
-        indices.push(ids.get(j));
-      }
-    }
-    assert.equal(kept,56,'Check the wheelhouse / spare split');
-  }
   const accessor=(type,array)=>d.createAccessor().setBuffer(d.getRoot().listBuffers()[0]).setType(type).setArray(array);
   p.setAttribute('POSITION',accessor('VEC3',new Float32Array(xyz)));
   p.setAttribute('NORMAL',accessor('VEC3',new Float32Array(normal)));
   p.setIndices(accessor('SCALAR',new Uint16Array(indices)));
-}
-// Coalesce optically similar untextured finishes on the static Jimny shell.
-// Never fold paint, glass, maps or either independently switched circuit.
-function consolidate(d,level){
-  const r=d.getRoot(),mats=r.listMaterials();
-  const body=r.listNodes().find(n=>n.getName()==='Body').getMesh(),buckets=new Map();
-  for(const p of body.listPrimitives()){
-    const m=p.getMaterial(),name=m.getName(),[x,y,z]=m.getBaseColorFactor();
-    if(m.getAlphaMode()==='OPAQUE'&&!m.getBaseColorTexture()&&!m.getNormalTexture()&&
-      !m.getExtras().lightRole&&!m.getEmissiveFactor().some(x=>x>0)&&Math.max(x,y,z)-Math.min(x,y,z)<.045&&
-      !/ZC|stop|head|glass|Color_F03|Color_A05|lens|tyre|bumpers|specchio|reflector/i.test(name)){
-      const group=x<.016?'Panel gap':x<.058?'Satin graphite':x<.155?'Plastica':
-        x<.3?'Honed steel':x<.54?'Alluminio':x<.86?'Diamond cut':'Color_000';
-      const target=mats.find(t=>t.getName()===group);
-      if(target&&(level>1||Math.abs(m.getMetallicFactor()-target.getMetallicFactor())<=.32))p.setMaterial(target);
-    }
-    const key=p.getMaterial().getName()+'|'+p.listSemantics().sort().join();
-    if(!buckets.has(key))buckets.set(key,[]);
-    buckets.get(key).push(p);
-  }
-  for(const ps of buckets.values())if(ps.length>1){
-    const combined=joinPrimitives(ps);body.addPrimitive(combined);
-    for(const p of ps)body.removePrimitive(p);
-  }
 }
 function signature(d){
   return d.getRoot().listNodes().filter(n=>n.getExtras().wheel||n.getExtras().caliperFor)
@@ -155,7 +103,7 @@ function signature(d){
 async function check(d,file,name,level){
   for(const n of d.getRoot().listNodes())for(const p of n.getMesh()?.listPrimitives()||[]){
     assert(p.getIndices().getCount()>=3);
-    if(['Color_F03','H58A White Pearl','H58A pearl cladding'].includes(p.getMaterial().getName()))assert(p.getAttribute('TEXCOORD_0'));
+    if(['Color_F03','H58A White Pearl','H58A pearl cladding','Grained polymer','Obsidian roof'].includes(p.getMaterial().getName()))assert(p.getAttribute('TEXCOORD_0'));
     for(const attr of p.listAttributes())assert(attr.getArray().every(Number.isFinite));
   }
   for(const ext of d.getRoot().listExtensionsUsed())if(ext.extensionName==='EXT_meshopt_compression')ext.dispose();
@@ -174,7 +122,6 @@ for(const name of process.argv.length>2?process.argv.slice(2):fleet){
   let before=count(src);
   for(const level of [1,2,3]){
     const d=await io.read(file);
-    if(name==='jimny-jb74')consolidate(d,level);
     for(const image of d.getRoot().listTextures())image.dispose();
     await d.transform(weld());
     const seen=new Set();
@@ -185,19 +132,30 @@ for(const name of process.argv.length>2?process.argv.slice(2):fleet){
       if(mat==='Tyre'&&n.getExtras().wheel&&/^(pajero|swift|jimny)/.test(name)){
         tyre(d,p,n,name,level);continue;
       }
-      if(mat==='Tyre'&&name==='jimny-jb74'&&n.getName()==='Body'){
-        tyre(d,p,n,name,level,true);continue;
-      }
       if(count<=20)continue;
-      const paint=/Color_F03|H58A (White Pearl|pearl cladding)/.test(mat);
+      const paint=/Color_F03|H58A (White Pearl|pearl cladding)|Obsidian roof|Grained polymer/.test(mat);
       const trim=/Tyre|Pelle|Interior|Plastica|Rims|Rivestimento/.test(mat);
       let {ratio,error}=levels[level];
       if(paint){ratio*=1.28;error*=.58;}
       if(trim){ratio*=.58;error*=2.6;}
       // Preserve tiny disconnected light inserts in the last tier as well.
-      const protect=paint||/midsize_body| paint$/.test(mat);
+      // Keep the spare tyre and fairlead/plate extremities in the far mesh.
+      // These small components define the overall length on the two 4x4s.
+      const limit=name==='jimny-jb74'?1.775:name==='pajero-h58a'?1.6975:0;
+      const pos=p.getAttribute('POSITION');
+      let locks=null;
+      if(limit&&n.getName()==='Body'){
+        const v=[];
+        for(let i=0;i<pos.getCount();i++){
+          pos.getElement(i,v);
+          if(Math.abs(v[2])>limit-.00009||v[1]>(limit===1.775?1.7299:1.6349)){
+            locks??=new Uint8Array(pos.getCount());locks[i]=1;
+          }
+        }
+      }
+      const protect=locks||paint||/midsize_body| paint$/.test(mat);
       const opts={...distantSimplifier,simplify(...args){
-        const reduced=protect?simplifyFinish(p,[0,.64,.57,.45][level],args):distantSimplifier.simplify(...args);
+        const reduced=protect?simplifyFinish(p,[0,.64,.57,.45][level],args,locks):distantSimplifier.simplify(...args);
         return reduced[0].length>=3?reduced:[args[0],0];
       }};
       simplifyPrimitive(p,{simplifier:opts,ratio:Math.max(ratio,10/count),error});

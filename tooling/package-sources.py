@@ -19,8 +19,8 @@ EXTRA = {
         test-traffic.mjs test-trail-audio.mjs test-trail-navigation.mjs
         test-tree-lod.mjs test-trophy.mjs''',
     'tooling/coachwork': '''
-        build.sh distance.mjs finish_v2.py fleet.py jimny.py pack.mjs pajero.py
-        prepare.mjs precision.mjs rebuild-4x4.sh shapes.py swift.py''',
+        build.sh clearance.py distance.mjs finish_v2.py fleet.py studio.py jimny.py pack.mjs pajero.py
+        prepare.mjs precision.mjs rebuild-4x4.sh shapes.py showroom.py swift.py''',
     'tooling/network': '''
         bench-expedition.mjs career-smoke.mjs career.test.mjs channel.mjs club.test.mjs
         contacts.test.mjs convoy.test.mjs core.test.mjs daily-smoke.mjs daily.test.mjs delay.mjs
@@ -29,20 +29,21 @@ EXTRA = {
         server.test.mjs session.test.mjs slide.test.mjs smooth.test.mjs
         trail-lab.mjs trial-lab.mjs trial-smoke.mjs trials.test.mjs''',
     'tooling/v2': '''
-        accuracy.mjs arrival.mjs assets.mjs bench.mjs benois_source.py body-review.mjs boot-cpu.mjs bridge.mjs browser.mjs
+        accuracy.mjs arrival.mjs assets.mjs bench.mjs benois_source.py body-review.mjs coach-roads.mjs coach-review.mjs jimny-check.mjs ridge-video.mjs boot-cpu.mjs bridge.mjs browser.mjs
         build-district.mjs build-worker.mjs canopy.mjs horizon.mjs city-facades.mjs city-geometry.mjs
         city-views.mjs club-drive.mjs collection.mjs convoy.mjs codecs.mjs commands.mjs coop.mjs cpu.mjs crash.mjs
         debris-benchmark.mjs drive-city.mjs entry.mjs entry-profile.mjs fleet-shading.mjs fog-lab.mjs
         forest-view.mjs garden.py garage-review.mjs guide-inputs.mjs guide-play.mjs guide-view.mjs
         inputs.json input-city.mjs inspect.mjs kit-check.mjs lane-paths.mjs latency.mjs layers.mjs levels.mjs map-review.mjs
-        maple.mjs maple.py maple-review.mjs north.mjs north.py package-lock.json package.json
+        maple.mjs maple.py maple-review.mjs mission-smoke.mjs north.mjs north.py package-lock.json package.json
         paint.mjs pair-bench.mjs pair-covers.mjs paired-touch.mjs portraits.mjs quick.mjs reflection.mjs river-pair.mjs
         crossing-room.mjs ride-check.mjs ride-layout.mjs pathways.mjs reel.mjs replay-clips.mjs returning.mjs extra-goal.mjs route-fit.mjs pocket.mjs review.mjs response-lab.mjs route-covers.mjs route-map.mjs route-map.template.html seat.mjs shell-check.mjs
         soil.mjs stalls.mjs storm.mjs stream-check.mjs street-driver.mjs street-run.mjs
         terrain-worker.ts test-drives.mjs texture-check.mjs thumbs.mjs traffic-lab.mjs travel.mjs wire.mjs
         tree-drive.mjs tsconfig.json verify-kit.py video.mjs visitor-review.mjs weight.mjs weight-check.mjs''',
     'tooling/v2/gpu': 'compare.mjs pajero-baseline.glb scene.mjs server.mjs',
-    'dist/assets/models': 'swift.glb jimny.glb passat.opt.glb golf.glb cayman.glb univ.glb',
+    'dist': '__review.html',
+    'dist/assets/models': 'swift.glb passat.opt.glb golf.glb cayman.glb univ.glb',
     'model-sources/passat': 'package.json package-lock.json',
     'tooling/fixtures/gltf-validator': 'LICENSE NOTICES gltf_validator.dart.js index.js package.json',
     'tooling/fixtures/jimny-forest': 'benois-osm.json shapki-osm.json',

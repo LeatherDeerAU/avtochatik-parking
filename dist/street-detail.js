@@ -1,4 +1,3 @@
-import {cleanJimnyShell} from './jimny-detail.js';
 import {asset} from './asset-path.js';
 import {wetCamera,reflectionStrength} from './rain.js';
 import {rigWheels} from './fleet-cars.js?v=meet1';
@@ -14,7 +13,6 @@ async function wireLevels(car){
   if(car.levels)return;
   const name=car.assetName,surfaces=new Map(),jobs=new Map(),backoff=new Map();
   car.size=carDescriptions[scale[name]].length;
-  if(name==='jimny-jb74')cleanJimnyShell(car.modelParts[0],car.wheels,true);
   car.group.traverse(o=>{if(o.isMesh&&o.material.name)surfaces.set(o.material.name,o.material)});
   car.levels=[tier(car.modelParts,car.modelParts[0],car.wheels)];
   async function attach(i){
@@ -32,7 +30,6 @@ async function wireLevels(car){
     const group=new T.Group();
     group.name=name+' LOD'+i;group.add(scene);
     const rig=rigWheels(group,scene,parts,calipers);
-    if(name==='jimny-jb74')cleanJimnyShell(scene,rig);
     const wheels=car.wheels.map(w=>rig.find(v=>v.corner===w.corner));
     if(wheels.some(w=>!w))throw new Error('Missing wheel in '+file);
     group.visible=false;

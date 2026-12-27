@@ -1,6 +1,6 @@
 """Generate paint UVs and sample local AO, in metres in the Blender scene.
-Run under the same bpy as pajero.py or jimny.py. Only paint faces are unwrapped:
-the donor's authored interior textures and four wheel origins stay untouched.
+Run under the same bpy as pajero.py or jimny.py. Paint and external mouldings share a linear UV atlas. Only objects in the
+active layer participate, excluding the master cage from occlusion and export.
 """
 import bpy
 import math
@@ -15,10 +15,10 @@ assert model in ('pajero-h58a','jimny-jb74')
 output=Path('outputs/coachwork').resolve()
 bpy.ops.wm.open_mainfile(filepath=str(output/(model+'.blend')),load_ui=False,use_scripts=False)
 bpy.context.preferences.filepaths.save_version=0
-paint={'H58A White Pearl','H58A pearl cladding','Color_F03'}
+paint={'H58A White Pearl','H58A pearl cladding','Color_F03','Grained polymer','Obsidian roof'}
 targets=[]
 bpy.ops.object.select_all(action='DESELECT')
-for ob in bpy.context.scene.objects:
+for ob in bpy.context.view_layer.objects:
     if ob.type!='MESH' or not any(m.name in paint for m in ob.data.materials):continue
     targets.append(ob)
     ob.select_set(True)
@@ -32,12 +32,12 @@ for ob in bpy.context.scene.objects:
 bpy.context.view_layer.objects.active=targets[0]
 bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
 bpy.ops.object.mode_set(mode='EDIT')
-bpy.ops.uv.smart_project(angle_limit=math.radians(65),island_margin=.0032,
+bpy.ops.uv.smart_project(angle_limit=math.radians(65),island_margin=.0036,
                          area_weight=.35,correct_aspect=False,scale_to_bounds=True)
 bpy.ops.object.mode_set(mode='OBJECT')
 # All static and moving parts occlude light in the reference rest pose.
 vertices=[];triangles=[]
-for ob in bpy.context.scene.objects:
+for ob in bpy.context.view_layer.objects:
     if ob.type!='MESH':continue
     start=len(vertices);ob.data.calc_loop_triangles()
     vertices.extend(ob.matrix_world@v.co for v in ob.data.vertices)
@@ -76,4 +76,4 @@ with open(output/(model+'.occlusion'),'wb') as f:samples.tofile(f)
 print('AO triangles',len(samples)//21)
 assert len(samples)>50000
 bpy.ops.wm.save_as_mainfile(filepath=str(output/(model+'-v2.blend')),compress=True)
-bpy.ops.export_scene.gltf(filepath=str(output/(model+'.glb')),export_format='GLB',export_extras=True,export_yup=True)
+bpy.ops.export_scene.gltf(filepath=str(output/(model+'.glb')),export_format='GLB',export_extras=True,export_yup=True,use_visible=True)

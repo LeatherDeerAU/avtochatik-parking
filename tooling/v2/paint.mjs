@@ -27,7 +27,7 @@ async function output(name,data,width,height,color=false){
 for(const model of ['pajero-h58a','jimny-jb74']){
   const data=readFileSync('outputs/coachwork/'+model+'.occlusion');
   const f=new Float32Array(data.buffer,data.byteOffset,data.length/4);
-  const n=512,px=n*n,orm=Buffer.alloc(4*px),coverage=new Uint8Array(px);
+  const n=1024,px=n*n,orm=Buffer.alloc(4*px),coverage=new Uint8Array(px);
   for(let i=0;i<px;i++)orm.set([255,237,245,0],4*i);
   for(let i=0;i<f.length;i+=21){
     const u=f[i]*n,v=f[i+1]*n,b=f[i+7]*n,c=f[i+8]*n,d=f[i+14]*n,e=f[i+15]*n;
@@ -42,7 +42,7 @@ for(const model of ['pajero-h58a','jimny-jb74']){
         const ao=sample(2),x=sample(3),y=sample(4),z=sample(5),up=sample(6);
         const arch=cap(1-Math.abs(Math.abs(z)-1.12)/.65)*cap((Math.abs(x)-.35)*3.2);
         const splash=cap((1.06-y)*1.25+.35*arch+.09*Math.sin(z*12+x*9)-.23*Math.max(0,up));
-        const grit=(noise(k,j)-.5)*.064;
+        const grit=(noise(k,j)-.5)*.027;
         const id=j*n+k;
         orm.set([byte(ao),byte(.85+.12*splash+.08*(1-ao)+grit),byte(.99-.13*splash+grit*.38),byte(splash)],id*4);
         coverage[id]=1;

@@ -1,6 +1,7 @@
 // Run AFTER the distance tiers have been built from Blender's source, never
 // simplify a quantized hero car. --uniform-test is a diagnostic control.
 // Shipping applies a seam-aware position grid with unchanged pivots.
+import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {strict as assert} from 'node:assert';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
@@ -9,7 +10,7 @@ const require=createRequire(new URL('../../model-sources/passat/package.json',im
 const {NodeIO}=require('@gltf-transform/core');
 const {ALL_EXTENSIONS,EXTMeshoptCompression,KHRMeshQuantization}=require('@gltf-transform/extensions');
 const {quantize}=require('@gltf-transform/functions');
-const {MeshoptDecoder,MeshoptEncoder}=await import(require.resolve('meshoptimizer'));
+const {MeshoptDecoder,MeshoptEncoder}=await import(pathToFileURL(require.resolve('meshoptimizer')).href);
 const validator=require('../../tooling/fixtures/gltf-validator');
 await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready]);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
@@ -206,4 +207,3 @@ if(apply)for(const item of report){
   assert(hash(bytes)===item.target);
   writeFileSync(source+'/'+item.key+'.glb',bytes);
 }
-

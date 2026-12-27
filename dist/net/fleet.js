@@ -19,6 +19,8 @@ export function instance(source){
     group.traverse(o=>{
       const ref=original[i++];
       nodes.set(ref,o);straightCopy(ref,o);
+      // The local close-up suspension lives outside the cloned hierarchy.
+      if(ref.userData.suspension)o.visible=true;
       if(lamps.has(o.material))o.material=lamps.get(o.material);
     });
     return {nodes,group};

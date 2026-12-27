@@ -43,24 +43,5 @@ export async function loadJimny() {
   const car=await loadFleetCar('jimny-jb74');
   car.group.name='Suzuki Jimny Sierra JB74';
   car.wheelRadius=.354;
-  car.group.traverse(o=>{
-    if(!o.isMesh)return;
-    const m=o.material;
-    if(m.name==='material_1'){
-      m.color.set('#263944');
-      m.metalness=.15;
-      m.roughness=.16;
-      m.opacity=.46;
-    }else if(m.name==='Color_M08'||m.name==='Color_M04'){
-      m.color.set(m.name==='Color_M08'?'#252a30':'#474d53');m.roughness=.74;
-    }else if(m.name==='Pelle_Sedili'){
-      m.color.set('#343c43');m.roughness=.83;
-    }else if(m.name==='ZC LED'){
-      car.headlights.push(m);
-    }else if(m.name==='ZC stop'||m.name==='Color_A05'){
-      m.emissive.set('#ef2212');
-      car.brakeLights.push(m);
-    }
-  });
   return car;
 }

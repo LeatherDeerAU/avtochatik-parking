@@ -163,8 +163,52 @@ export function stepTrail(s,pose,input,ground,wet,dt=stepTime,write=false){
 }
 
 export function articulate(car,ground,mini=false){
-  const hubs=car.wheels.map(w=>w.pivot.userData.restY??=w.pivot.position.y);
+  const hubs=car.wheels.map(({pivot,front})=>{
+    const d=pivot.userData;
+    // A remote copy can be cloned mid-stroke. Always keep its neutral
+    // coordinates separate from the current steering and suspension pose.
+    d.restX??=pivot.position.x;d.restY??=pivot.position.y;d.restZ??=pivot.position.z;
+    return {x:d.restX,y:d.restY,z:d.restZ,slot:(front?0:2)+(d.restX>0?0:1),surface:{}};
+  });
   const shell=car.modelParts[0];
+  // Rotate around the wheel centre plane. A pivot at ground level sweeps
+  // the arch sideways over its tyre on the steep, diagonally opposed rocks.
+  // This constraint changes only the rendered rig, never the force samples.
+  function seatHubs(wheels){
+    const r=hubs[0].y,bump=mini?.093:.11,droop=mini?.128:.155;
+    const sp=sin(shell.rotation.x),cp=cos(shell.rotation.x),sr=sin(shell.rotation.z),cr=cos(shell.rotation.z);
+    const uy=cp*cr,body=car.group,a=sin(body.rotation.y),b=cos(body.rotation.y);
+    let lift=0;
+    for(let i=0;i<hubs.length;i++){
+      const h=hubs[i],pos=car.wheels[i].pivot.position;
+      h.base=r+cp*sr*h.x-sp*h.z;
+      h.contact=pos.y;
+      lift=max(lift,pos.y-h.base-uy*bump);
+    }
+    // Project the suspension along the body up vector. Sample again at
+    // the projected contact patch so the tyre stays on the rock. Retain
+    // the physical gap when the unloaded wheel has reached full droop.
+    for(let pass=0;pass<3;pass++){
+      let required=0;
+      for(let i=0;i<hubs.length;i++){
+        const h=hubs[i],pos=car.wheels[i].pivot.position,w=wheels[h.slot];
+        const stroke=max(-droop,(pos.y-h.base-lift)/max(.4,uy));
+        pos.x=cr*h.x-sr*stroke;
+        pos.z=cp*h.z+sp*(sr*h.x+cr*stroke);
+        if(pass<2){
+          const x=body.position.x+b*pos.x+a*pos.z,z=body.position.z+b*pos.z-a*pos.x;
+          const groundY=ground.sample(x,z,h.surface).y;
+          pos.y=h.contact+(groundY-w.y);
+          required=max(required,pos.y-h.base-uy*bump);
+        }else{
+          // The rebound stop carries the unloaded wheel with the shell.
+          pos.y=h.base+lift+uy*stroke;
+        }
+      }
+      if(pass<2)lift=required;
+    }
+    shell.position.set(r*sr,r*(1-uy)+lift,-r*sp*cr);
+  }
   let settled=false,heave=0,v=0,pitchRate=0,rollRate=0,tip=0;
   // Critically damped body and a faster rebound stop. Integrate with bounded
   // substeps, even when the display skips a frame. Wheel heights follow the
@@ -204,11 +248,11 @@ export function articulate(car,ground,mini=false){
     car.group.rotation.z=tip;
     p.y=heave+abs(sin(car.group.rotation.z))*(mini?.71:.8);
     car.wheels.forEach(({front,pivot},i)=>{
-      const left=pivot.position.x>0;
-      const w=wheels[(front?0:2)+(left?0:1)];
+      const left=hubs[i].x>0;
+      const w=wheels[hubs[i].slot];
       const punctured=flat&&front&&left;
       const delta=w.y+w.gap-heave;
-      pivot.position.y=hubs[i]+delta-(punctured?.061:0);
+      pivot.position.y=hubs[i].y+delta-(punctured?.061:0);
       if(pivot.scale)pivot.scale.y=punctured?.82:1;
       const a=wheels[front?0:2],b=wheels[front?1:3];
       const width=mini?1.27:front?1.396:1.408;
@@ -217,11 +261,17 @@ export function articulate(car,ground,mini=false){
       pivot.rotation.z=front&&mini?Math.atan(bank)*.48+(left?-1:1)*clamp((w.y-w.plane)*.54,-.093,.093):
         Math.atan((front?crossF:crossR)+(a.gap-b.gap-(flat&&front?.061:0))/width);
     });
+    if(shell.position)seatHubs(wheels);
     settled=true;
     return contact;
   }
   function reset(){
-    car.wheels.forEach(({pivot},i)=>{pivot.position.y=hubs[i];pivot.rotation.z=0;if(pivot.scale)pivot.scale.y=1});
+    car.wheels.forEach(({pivot},i)=>{
+      const h=hubs[i];
+      pivot.position.x=h.x;pivot.position.y=h.y;pivot.position.z=h.z;
+      pivot.rotation.z=0;if(pivot.scale)pivot.scale.y=1;
+    });
+    shell.position?.set(0,0,0);
     shell.rotation.set(0,0,0);
     car.group.rotation.z=0;car.group.rotation.order='XYZ';
     settled=false;tip=0;

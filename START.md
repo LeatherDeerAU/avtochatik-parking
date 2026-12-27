@@ -6,6 +6,15 @@
 PORT=4361 node server/main.ts --practice
 ```
 
+В PowerShell на Windows запусти сервер так
+
+```powershell
+$env:PORT='4361'
+node server/main.ts --practice
+```
+
+[Jimny на каменном гребне](http://127.0.0.1:4361/?online=0&place=shapki&stop=ridge&car=jimny) · [Pajero Mini на том же участке](http://127.0.0.1:4361/?online=0&place=shapki&stop=ridge&car=pajero)
+
 [Открыть гараж](http://127.0.0.1:4361/?online=0&place=benois) · [С чего начать](http://127.0.0.1:4361/?online=0&guide=start) · [Карта Петербурга](http://127.0.0.1:4361/route-map.html) · [Место встречи онлайн](http://127.0.0.1:4361/?online=1)
 
 Если порт занят уже запущенной игрой 2.0, можно сразу открыть ссылку. Для второй независимой копии замени 4361 в команде и адресе на 4363. Разные порты используют разные комнаты и отдельные локальные рекорды. Для остановки своего сервера нажми Ctrl+C в том же терминале.

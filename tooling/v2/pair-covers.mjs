@@ -17,13 +17,9 @@ export async function shootPairs(browser,{dest,ids=['rescue','convoy'],name='pai
       const c=await context(browser,{viewport:{width:864,height:324},deviceScaleFactor:1.55});
       const p=await pageFor(c);pages.push(p);
       await instrument(p);
-      const url=woods?target('B',i?'jimny':'peat',1)+'&guide=rescue':target('B','guide=garage&convoy=1',1);
+      const url=woods?target('B',i?'jimny':'peat',1)+'&guide=rescue':target('B','place=benois&guide=garage&convoy=1&car='+(i?'jimny':'swift'),1);
       await go(p,url);await wait(p,()=>document.getElementById('loading').hidden);
       if(!woods){
-        if(i){
-          await p.locator('#trip-close').click();await p.locator('[data-person="1"]').click();
-          await p.keyboard.press('KeyJ');await p.locator('[data-chapter=pair]').click();await p.locator('[data-trip=garage]').click();
-        }
         await p.locator('#trip-go').click();
       }
       await wait(p,()=>lab.resources().session?.ready);
