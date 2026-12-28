@@ -16,11 +16,14 @@ function woodlandProbe(renderer){
   const w=256,h=128,texels=new Float32Array(w*h*4);
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const u=i/w*Math.PI*2,v=(j/h-.5)*Math.PI;
-    const y=Math.sin(v),a=.22+.095*Math.sin(7*u)+.07*Math.cos(17*u)+.032*Math.sin(43*u);
-    const high=y>a+.06*Math.sin(u*109);
+    // The tiny forest probe represents distant canopy, not individual
+    // needles. A binary skyline aliases on clearcoat at grazing angles.
+    const y=Math.sin(v),a=.22+.058*Math.sin(4*u)+.024*Math.cos(7*u)+.012*Math.sin(11*u);
+    const sky=T.MathUtils.smoothstep(y,a-.172,a+.172);
+    const tree=T.MathUtils.smoothstep(y,-.235,-.125);
     const glint=4*Math.exp(-32*((Math.cos(u)-.32)**2+(y-.59)**2))*Math.max(0,Math.sin(u));
-    const col=high?[.85+glint,1.08+glint,1.38+glint]:y<-.18?[.135,.112,.081]:[.052,.085,.043];
-    texels.set([...col,1],(j*w+i)*4);
+    const light=(ground,leaf,blue)=>T.MathUtils.lerp(T.MathUtils.lerp(ground,leaf,tree),blue+glint,sky);
+    texels.set([light(.135,.052,.85),light(.112,.085,1.08),light(.081,.043,1.38),1],(j*w+i)*4);
   }
   const hdr=new T.DataTexture(texels,w,h,T.RGBAFormat,T.FloatType);
   hdr.needsUpdate=true;

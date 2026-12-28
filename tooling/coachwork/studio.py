@@ -129,7 +129,7 @@ def grid(rows,wrap=False):
     return [p for r in rows for p in r],[(a+i,a+(i+1)%n,a+n+(i+1)%n,a+n+i)
         for a in range(0,n*(len(rows)-1),n) for i in range(n if wrap else n-1)]
 
-def patch(name,mat,rows,normal,*,wrap=False,thickness=.009,lip=.0016,project=True,sub=0):
+def patch(name,mat,rows,normal,*,wrap=False,thickness=.009,lip=.0016,project=True,sub=0,extensions=()):
     verts,faces=grid(rows,wrap)
     a,b,c,_=faces[len(faces)//2]
     if (Vector(verts[b])-Vector(verts[a])).cross(Vector(verts[c])-Vector(verts[b])).dot(Vector(normal))<0:
@@ -140,6 +140,16 @@ def patch(name,mat,rows,normal,*,wrap=False,thickness=.009,lip=.0016,project=Tru
         area=sum((Vector(verts[b])-Vector(verts[a])).cross(Vector(verts[c])-Vector(verts[a])).dot(Vector(normal))
                  for a,b,c,_ in faces)
         if area<0:faces=[tuple(reversed(f)) for f in faces]
+    # Weld adjacent regions before generating the folded panel border.
+    # Shared control points must not receive their own rim and bevel.
+    for region,direction in extensions:
+        points,quads=grid(region)
+        a,b,c,_=quads[len(quads)//2]
+        n=(Vector(points[b])-Vector(points[a])).cross(Vector(points[c])-Vector(points[a]))
+        if n.dot(Vector(direction))<0:quads=[tuple(reversed(f)) for f in quads]
+        start=len(verts)
+        faces.extend(tuple(start+i for i in f) for f in quads)
+        verts.extend(points)
     obj=mesh_object(name,verts,faces,[mat],orient=False)
     if sub:modifier(obj,'SUBSURF',subdivision_type='CATMULL_CLARK',levels=sub,render_levels=sub)
     if project:modifier(obj,'SHRINKWRAP',target=master,wrap_method='NEAREST_SURFACEPOINT',offset=0)
@@ -147,6 +157,13 @@ def patch(name,mat,rows,normal,*,wrap=False,thickness=.009,lip=.0016,project=Tru
     if lip:
         modifier(obj,'BEVEL',width=lip,segments=2,limit_method='ANGLE',angle_limit=radians(55),harden_normals=True)
         modifier(obj,'WEIGHTED_NORMAL',keep_sharp=True,weight=30,mode='FACE_AREA_WITH_ANGLE')
+    if J and project and mat==enamel:
+        # Keep the specular flow of the uncut SubD skin across panel breaks.
+        # Only the outer contact surface inherits normals. Rolled edges and
+        # inner returns keep their own normals from the bevel stack.
+        modifier(obj,'DATA_TRANSFER',object=master,use_loop_data=True,
+                 data_types_loops={'CUSTOM_NORMAL'},loop_mapping='POLYINTERP_NEAREST',
+                 use_max_distance=True,max_distance=.00015)
     return bake(obj)
 
 class Parts:
@@ -355,15 +372,32 @@ def shell_panels():
         else:
             centre=s1+(.190 if J else .144)
             handle=capY-.094
-            inset=sorted(set(vs+[vr(handle+t) for t in (-.06,-.044,-.029,0,.029,.044,.06)]))
+            offsets=(-.06,-.044,-.029,0,.029,.044,.06)
+            inset=sorted(set(vs+[vr(handle+t) for t in offsets+((-.015,.015) if J else ())]))
+            columns=(-.119,-.09,-.072,-.05,0,.05,.072,.09,.119)
+            if J:columns=sorted(columns+(-.025,.025))
             def outer(v):
-                return [side(s,z,v) for z in [s1+.002]+[centre+t for t in (-.119,-.09,-.072,-.05,0,.05,.072,.09,.119)]+seq(-.11,shut(v)-.002,7)]
+                return [side(s,z,v) for z in [s1+.002]+[centre+t for t in columns]+seq(-.11,shut(v)-.002,7)]
             panel=patch('Pressed door skin',enamel,[outer(v) for v in inset],(s,0,0))
-            for vertex in panel.data.vertices:
+            mesh=panel.data
+            if J:normals=[c.vector.copy() for c in mesh.corner_normals]
+            for vertex in mesh.vertices:
                 x,z,y=vertex.co
                 a=((z+centre)/.102)**2+((y-handle)/.058)**2
-                if a<1:vertex.co.x-=s*.021*(1-a)**2
-            panel.data.update()
+                if a<1:vertex.co.x-=s*(.015 if J else .021)*(1-a)**2
+            mesh.update()
+            if J:
+                # The hand recess is pressed into the door after shrinkwrap.
+                # Apply the derivative of the same relief to the guide normals.
+                for corner,n in zip(mesh.loops,normals):
+                    x,z,y=mesh.vertices[corner.vertex_index].co
+                    r2=((z+centre)/.102)**2+((y-handle)/.058)**2
+                    if r2>=1:continue
+                    grad=4*.015*s*n.x*(1-r2)
+                    n.y-=grad*(z+centre)/.102**2
+                    n.z-=grad*(y-handle)/.058**2
+                    n.normalize()
+                mesh.normals_split_custom_set(normals)
         for front,(z,tr) in enumerate(axles):
             d=1 if z>0 else -1
             near=s2+.002 if d>0 else s1-.002
@@ -387,7 +421,8 @@ def shell_panels():
                 # bumper. Terminating it at the hood corner leaves a wedge
                 # of daylight behind a steeply raked arch.
                 angles=seq(0,.255,len(lower)-17)+seq(.255,.683,16)[1:]
-                for v in rows_between(top,vr(.588 if d<0 else .638),.5)[1:]:
+                return_v=rows_between(top,vr(.588 if d<0 else .638),.5)
+                for v in return_v[1:]:
                     x,y,zz=at(boundary,v)
                     lower.append((zz,y))
                 angles+=seq(.683,.903 if d<0 else .825,len(lower)-len(angles)+1)[1:]
@@ -406,10 +441,26 @@ def shell_panels():
                         u=at(boundary,v)[2]
                     points.append(side(s,u,v))
                 return points
-            patch('Continuous wing',enamel,[bridge(t) for t in seq(0,1,6)],(s,0,0))
-            if d<0:
+            skin=[bridge(t) for t in seq(0,1,6)]
+            extensions=[]
+            if J and d<0:
+                # The rear quarter runs from the door shut to the tailgate.
+                # Carry the side grid over the arch and around the rear
+                # corner in one stamping, leaving only the real door gap.
+                upper=[v for v in vs if v>=top]
+                shoulder=[]
+                for v in upper:
+                    edge=at(s*boundary,v)
+                    shoulder.append([side(s,u,v) for u in seq(near,edge[2],16)[:-1]]+[edge])
+                turn=[[at(s*u,v) for u in seq(boundary,22-5.70,12)]
+                      for v in [vr(.56)]+return_v[::-1]+upper[1:]]
+                first=len(lower)-len(return_v)-16
+                skin[-1][first:]=shoulder[0]+[at(s*boundary,v) for v in return_v[1:]]
+                extensions=[(shoulder,(s,0,0)),(turn,(s,0,-1))]
+            patch('Continuous wing',enamel,skin,(s,0,0),extensions=extensions)
+            if d<0 and not J:
                 patch('Rear shoulder',enamel,[span(v) for v in vs if v>=top],(s,0,0))
-            else:
+            if d>0:
                 def front_edge(v):
                     q=u_for(shut(v)+.002,v)
                     return [at(s*u,v) for u in seq(q,7.65,5)]
@@ -419,18 +470,17 @@ def shell_panels():
         cabin_side(s,beltV)
     # Back door, clamshell and windscreen surround, continued over the header.
     for sign in SIDES:
-        for i,d in enumerate((1,-1)):
-            q=0 if d>0 else 22
-            vv=[top+.09,12.5,13,13.5,14,14.4,14.8,15,15.35,15.8,16.35,beltV] if d>0 else [vr(.56 if J else .636),8,8.5,9,10,11,top,12.5,13,14,15,16,beltV]
-            cut=5.68
-            if d<0:
-                def rear_bound(v):
-                    amount=max(0,min(1,(archY+.014-at(11,v)[1])/.164))
-                    return 7.65 if J else 7.65-amount*1.48
-                vv=sorted(set(vv+[vr(archY+.014),vr(archY-.05)]))
-                patch('Tail return',enamel,[[at(q+sign*u,v) for u in seq(cut+.02,rear_bound(v),8)] for v in vv],(sign,0,-1))
-                if stage>=2:
-                    fixed.surface(void,[[(x,y,z+.004) for x,y,z in [at(q+sign*u,v) for u in (cut-.09,cut+.09)]] for v in vv])
+        q,cut=22,5.68
+        vv=[vr(.56 if J else .636),8,8.5,9,10,11,top,12.5,13,14,15,16,beltV]
+        vv=sorted(set(vv+[vr(archY+.014),vr(archY-.05)]))
+        if not J:
+            def rear_bound(v):
+                amount=max(0,min(1,(archY+.014-at(11,v)[1])/.164))
+                return 7.65-amount*1.48
+            patch('Tail return',enamel,[[at(q+sign*u,v) for u in seq(cut+.02,rear_bound(v),8)]
+                                        for v in vv],(sign,0,-1))
+        if stage>=2:
+            fixed.surface(void,[[(x,y,z+.004) for x,y,z in [at(q+sign*u,v) for u in (cut-.09,cut+.09)]] for v in vv])
     for d in SIDES:
         q=0 if d>0 else 22
         if d<0:
@@ -495,7 +545,7 @@ def aperture(name,p,n,dx,dy,shade,asym=0):
         k=max(.0006,t)
         # Taller glass uses a thinner header than the lower sealing flange.
         header=(.082 if name=='Door sash' else .073 if name=='Quarter light frame' else .042) if J else dy
-        return rounded_loop((dx+asym)*t,1-dx*t,dy*t,1-header*t,k*(.052 if J else .062),k*(.082 if J else .121),nx=17 if J and name=='Door sash' else 10)
+        return rounded_loop((dx+asym)*t,1-dx*t,dy*t,1-header*t,k*(.052 if J else .062),k*(.082 if J else .121),nx={'Door sash':17,'Tailgate frame':24}.get(name,10) if J else 10)
     outside=line(0)
     inner=line(1)
     def ring(path,dist=0):
@@ -733,6 +783,10 @@ def pressing(batch,m,profile,map3,t,bevel=.002):
     rings=[row(0,-t)]
     if bevel:rings.append(row(0,-bevel))
     rings.append(row(bevel,0))
+    if J and m==enamel:
+        # Isolate the painted face from the bevel. Averaging the rolled
+        # edge over the entire filler cap made it reflect like a dome.
+        rings.append(row(bevel+.0015,0))
     batch.surface(m,rings,True,True)
 
 def rolling(z,track,s,spare=False):

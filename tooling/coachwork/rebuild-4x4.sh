@@ -37,7 +37,7 @@ else
   node tooling/coachwork/distance.mjs pajero-h58a jimny-jb74
   node tooling/coachwork/precision.mjs --apply pajero-h58a jimny-jb74
 fi
-node tooling/v2/jimny-check.mjs
 node tooling/v2/paint.mjs
+node tooling/v2/jimny-check.mjs
 python3.13 tooling/coachwork/showroom.py
 node tooling/v2/assets.mjs

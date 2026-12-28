@@ -1,5 +1,6 @@
 // Check the actual indexed coachwork of every shipping detail level.
 import {readFileSync} from 'node:fs';
+import {PNG} from 'pngjs';
 import {registerHooks} from 'node:module';
 import assert from 'node:assert/strict';
 globalThis.self=globalThis;
@@ -13,6 +14,31 @@ const {GLTFLoader}=await import('../../dist/assets/GLTFLoader.js');
 const {MeshoptDecoder}=await import('../../dist/assets/meshopt_decoder.module.js');
 
 const {rigWheels}=await import('../../dist/fleet-cars.js');
+// Probe the rear quarter in vehicle coordinates. The UV islands can move
+// between exports. Open paint next to the lid and arch should stay bright,
+// but a white (disabled) AO map must fail the contact check too.
+function checkQuarterShade(scene){
+  const img=PNG.sync.read(readFileSync(new URL('../../dist/assets/surface/jimny-jb74-orm.png',import.meta.url)));
+  const paint=[];
+  scene.updateMatrixWorld(true);
+  scene.traverse(o=>{if(o.isMesh&&o.material.name==='Color_F03')paint.push(o)});
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0),0,.45);
+  function visibility(z,y){
+    ray.ray.origin.set(-1,y,z);
+    const hit=ray.intersectObjects(paint,false)[0];
+    assert(hit?.uv,'Missing panel at '+[z,y]);
+    const x=Math.floor(hit.uv.x*img.width),row=Math.floor(hit.uv.y*img.height);
+    return img.data[4*(row*img.width+x)];
+  }
+  for(const z of [-1.435,-1.41,-.90,-.88,-.865]){
+    for(const y of [.94,.96,.98,.99]){
+      assert(visibility(z,y)>198,'Dark AO streak on rear quarter at '+[z,y]);
+    }
+  }
+  assert(visibility(-.865,.98)-visibility(-.846,.98)>35,'Lost filler lid contact');
+  assert(visibility(-1.25,.98)-visibility(-1.25,.93)>24,'Lost fender contact');
+}
+
 const EPS=.0001;
 for(const mini of [false,true]){
   const name=mini?'pajero-h58a':'jimny-jb74',radius=mini?.3305:.345;
@@ -21,6 +47,7 @@ for(const mini of [false,true]){
     const data=readFileSync(new URL('../../dist/assets/'+file,import.meta.url));
     const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
       .parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
+    if(!mini&&tier===0)checkQuarterShade(scene);
     const group=new T.Group(),parts=[],calipers=[],lights=new Set();
     group.add(scene);
     let tris=0,rest=0;

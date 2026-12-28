@@ -1,4 +1,4 @@
-// Bake the per-corner Blender samples into a UV atlas. Never mix the four
+// Pack local occlusion and surface properties. Never mix the four
 // linear channels with sRGB data. The JPG floor has bottom-left texture UVs.
 import {createRequire} from 'node:module';
 import {writeFileSync,mkdirSync,readFileSync} from 'node:fs';
@@ -28,6 +28,15 @@ for(const model of (process.argv.includes('--jimny')?['jimny-jb74']:['pajero-h58
   const data=readFileSync('outputs/coachwork/'+model+'.occlusion');
   const f=new Float32Array(data.buffer,data.byteOffset,data.length/4);
   const n=1024,px=n*n,orm=Buffer.alloc(4*px),coverage=new Uint8Array(px);
+  // The Jimny uses a Cycles bake evaluated inside the triangles. A point
+  // under the filler lid should never shadow the far end of a large quad.
+  let occlusion;
+  if(model==='jimny-jb74'){
+    const raw=readFileSync('outputs/coachwork/'+model+'.ao');
+    if(raw.length!==px*4)throw Error('Incorrect AO atlas size');
+    occlusion=new Float32Array(raw.buffer,raw.byteOffset,px);
+    if(!occlusion.every(Number.isFinite))throw Error('Invalid AO sample');
+  }
   for(let i=0;i<px;i++)orm.set([255,237,245,0],4*i);
   for(let i=0;i<f.length;i+=21){
     const u=f[i]*n,v=f[i+1]*n,b=f[i+7]*n,c=f[i+8]*n,d=f[i+14]*n,e=f[i+15]*n;
@@ -39,11 +48,11 @@ for(const model of (process.argv.includes('--jimny')?['jimny-jb74']:['pajero-h58
         const h=((e-v)*(k+.5-d)+(u-d)*(j+.5-e))/determinant;
         const l=1-a-h;if(Math.min(a,h,l)<-1e-6)continue;
         const sample=q=>a*f[i+q]+h*f[i+7+q]+l*f[i+14+q];
-        const ao=sample(2),x=sample(3),y=sample(4),z=sample(5),up=sample(6);
+        const id=j*n+k;
+        const ao=occlusion?occlusion[id]:sample(2),x=sample(3),y=sample(4),z=sample(5),up=sample(6);
         const arch=cap(1-Math.abs(Math.abs(z)-1.12)/.65)*cap((Math.abs(x)-.35)*3.2);
         const splash=cap((1.06-y)*1.25+.35*arch+.09*Math.sin(z*12+x*9)-.23*Math.max(0,up));
         const grit=(noise(k,j)-.5)*.027;
-        const id=j*n+k;
         orm.set([byte(ao),byte(.85+.12*splash+.08*(1-ao)+grit),byte(.99-.13*splash+grit*.38),byte(splash)],id*4);
         coverage[id]=1;
       }
