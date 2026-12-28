@@ -63,15 +63,18 @@ node tooling/v2/assets.mjs
 
 ### Jimny JB74 и Pajero Mini H58A
 
-У Jimny профили кузова и арок задаются в `studio.py`. Модуль `sierra.py` строит облицовку, оптику, обвес, заднюю дверь, колёса и раскладывает детали по коллекциям. Оси GLB направлены влево (+X), вверх (+Y) и вперёд (+Z). В Blender высота отсчитывается по Z. Шины касаются нулевой плоскости. Центры осей находятся в 1,209101 и −1,040899 м по продольной оси. Радиус колеса 0,345 м, ширина шины 0,228 м, колея 1,412 м. Длина по бамперам 3,480 м, с запаской 3,625 м. Просвет под мостами 0,210 м. Передняя проушина лебёдки находится в точке (0, 0.429, 1.740), задняя в точке (0, 0.400, −1.740).
+У Jimny профили кузова и арок задаются в `studio.py`. Модуль `sierra.py` строит облицовку, оптику, обвес, заднюю дверь, колёса и раскладывает детали по коллекциям. Оси GLB направлены влево (+X), вверх (+Y) и вперёд (+Z). В Blender высота отсчитывается по Z. Шины касаются нулевой плоскости. Центры осей расположены на +1,095 и −1,155 м. Радиус колеса 0,345 м, ширина шины 0,195 м. Передняя колея 1,395 м, задняя 1,405 м. Высота кузова 1,720 м, со сложенной антенной 1,730 м. Длина по бамперам 3,480 м, с запаской 3,625 м. Просвет под мостами 0,210 м. В игре трос крепится в точках (0, 0.429, 1.740) и (0, 0.400, −1.740).
+
+Для проверки использованы [размерный лист Suzuki с четырьмя проекциями](https://www.suzuki.co.jp/car/jimny_sierra/detail/pdf/detail.pdf) и [фото японской трёхдверки JC, регистрация в апреле 2019 года](https://sbimotor.com/en/cars/SUZUKI/JIMNY%20SIERRA/79159898). В японской спецификации указана длина 3,550 м. Для игры отдельно измеряются крайние точки бамперов и внешняя боковина запаски. Визуальный масштаб и физические границы игры следует проверять раздельно.
 
 Для проверки пропорций скрипт измеряет стекло в центре проёма по вертикали. Знаменатель — высота от верхнего края накладки порога до крыши. В ракурсе ¾ используется объектив 80 мм на высоте 1,10 м. Профиль, вид спереди и вид сзади остаются ортографическими. Флаг `--previous-camera` позволяет отдельно снять ту же сцену с высоты 2,94 м на объектив 65 мм. Для такого кадра выбери отдельную папку вывода и опусти флаг `--save`.
 
-После сборки карт и студии запускай эти команды из корня проекта в окружении с bpy. Первая проверяет размеры по вершинам панелей и колёс. Вторая делает четыре кадра с неизменными камерами и сохраняет сцену со встроенным HDR-освещением. Для сравнения версий передай входную студию предыдущей версии и другую папку вывода без флага `--save`. Быстрый просмотр включается аргументом `preview` вместо `final`.
+После сборки карт и студии запускай эти команды из корня проекта в окружении с bpy. Первая проверяет размеры по вершинам панелей и колёс. Вторая делает пять кадров с неизменными камерами и сохраняет сцену со встроенным HDR-освещением. Для сравнения версий передай входную студию предыдущей версии и другую папку вывода без флага `--save`. Быстрый просмотр включается аргументом `preview` вместо `final`.
 
 ```sh
 python3.13 -B tooling/coachwork/sierra_dimensions.py --json outputs/coachwork/dimensions.json
 python3.13 -B tooling/coachwork/sierra_views.py outputs/coachwork/jimny-jb74-studio.blend outputs/coachwork/after final --save
+python3.13 -B tooling/coachwork/sierra_surface.py outputs/coachwork/jimny-jb74-studio.blend outputs/coachwork/surface --large
 python3.13 -B tooling/coachwork/sierra_export.py
 node tooling/coachwork/sierra_export.mjs
 ```
@@ -91,6 +94,8 @@ node tooling/v2/jimny-check.mjs
 node tooling/v2/coach-review.mjs outputs/coachwork/review
 node tooling/v2/coach-roads.mjs outputs/coachwork/roads
 node tooling/v2/ridge-video.mjs outputs/coachwork/jimny-road side 420 jimny
+node tooling/v2/ridge-video.mjs outputs/coachwork/jimny-dusk side 330 jimny --dusk
+node tooling/v2/ridge-video.mjs outputs/coachwork/jimny-wheel low 270 jimny
 node tooling/v2/ridge-video.mjs outputs/coachwork/pajero-road side 420 pajero
 python3.13 -B tooling/coachwork/clearance.py jimny-jb74 outputs/coachwork/jimny-road/poses.json
 python3.13 -B tooling/coachwork/clearance.py pajero-h58a outputs/coachwork/pajero-road/poses.json

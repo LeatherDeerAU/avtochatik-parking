@@ -122,7 +122,8 @@ sweep(floor.data.materials[0].node_tree)
 views={'quarter':((6.26,-7.58,1.10),(0,-.04,.841),80),
        'side':((8,0,.865),(0,0,.865),4.27),
        'front':((0,-8,.86),(0,0,.86),3.19),
-       'back':((0,8,.86),(0,0,.86),3.19)}
+       'back':((0,8,.86),(0,0,.86),3.19),
+       'top':((0,0,8),(0,0,0),4.27)}
 if '--previous-camera' in sys.argv:
     if '--save' in sys.argv:
         raise ValueError('Use --save with the full set of views only')
@@ -132,13 +133,14 @@ def aim(name):
     loc,target,k=views[name]
     cam.location=loc
     cam.rotation_euler=(Vector(target)-cam.location).to_track_quat('-Z','Y').to_euler()
+    if name=='top':cam.rotation_euler=(0,0,math.pi/2)
     cam.data.type='PERSP' if name=='quarter' else 'ORTHO'
     if cam.data.type=='ORTHO':cam.data.ortho_scale=k
     else:cam.data.lens=k
     bpy.context.view_layer.update()
 if '--save' in sys.argv:
     aim('quarter')
-    for key in ['side','front','back']:
+    for key in ['side','front','back','top']:
         original=cam
         cam=bpy.data.objects.new(key.title()+' · orthographic',original.data.copy())
         stage.objects.link(cam)

@@ -5,7 +5,7 @@ import {stepTime} from '../handling.js';
 const {sin,cos,min,max,abs,sign}=Math;
 const damper=(x,y,n,t)=>x+(y-x)*(1-Math.exp(-n*t));
 // The JB74 wheel centres in the authored GLB. Left is +X, nose is +Z.
-const jimny=[[.706,1.209101],[-.706,1.209101],[.706,-1.040899],[-.706,-1.040899]];
+const jimny=[[.6975,1.095],[-.6975,1.095],[.7025,-1.155],[-.7025,-1.155]];
 // H58A has independent front suspension, a narrower track and a 4AT.
 const h58a=[[.635,1.145],[-.635,1.145],[.635,-1.135],[-.635,-1.135]];
 export function undercarriage(ground,x,z,yaw,wheels=[{},{},{},{}],mini=false){
@@ -147,7 +147,7 @@ export function stepTrail(s,pose,input,ground,wet,dt=stepTime,write=false){
   s.lateral=damper(s.lateral,slip*(1+s.handbrake),6-mud*2,dt);
   if(!speed)s.lateral=0;
   const mid=pose.yaw+s.yawRate*dt*.5;
-  const side=s.lateral+(mini?1.135:1.040899)*s.yawRate;
+  const side=s.lateral-(mini?h58a:jimny)[2][1]*s.yawRate;
   const forward=next/Math.hypot(1,grade);
   const x=pose.x+(sin(mid)*forward+cos(mid)*side)*dt;
   const z=pose.z+(cos(mid)*forward-sin(mid)*side)*dt;
@@ -255,7 +255,7 @@ export function articulate(car,ground,mini=false){
       pivot.position.y=hubs[i].y+delta-(punctured?.061:0);
       if(pivot.scale)pivot.scale.y=punctured?.82:1;
       const a=wheels[front?0:2],b=wheels[front?1:3];
-      const width=mini?1.27:1.412;
+      const width=2*(mini?h58a:jimny)[front?0:2][0];
       // Rigid axles share a bank. Each Mini front wishbone changes camber
       // separately with its own deviation from the sprung body's plane.
       pivot.rotation.z=front&&mini?Math.atan(bank)*.48+(left?-1:1)*clamp((w.y-w.plane)*.54,-.093,.093):

@@ -19,6 +19,8 @@ try{
  });
  await go(p,target('B','place=shapki&stop=ridge&car='+model));
  await p.waitForTimeout(1400);
+ await p.evaluate(dusk=>lab.setEvening(dusk),process.argv.includes('--dusk'));
+ await p.waitForTimeout(720);
  await p.evaluate(()=>{window.hold=true});
  await p.waitForFunction(()=>window.stepRender);
  const info=await p.evaluate(angle=>{
@@ -27,14 +29,15 @@ try{
    window.t0=performance.now();state.elapsed=0;state.photo=true;
    window.pos=0;
    lab.orient=()=>{
-     const f=window.pos,theta=angle==='side'?.29*Math.cos(f/113)-.05:angle==='low'?.13+.29*Math.cos(f/74):-.24;
+     const f=window.pos,theta=angle==='side'?.63*Math.cos(f/103)+.03:angle==='low'?.13+.29*Math.cos(f/74):-.24;
      const pivot=g.position,offset=new T.Vector3(-Math.cos(theta),0,Math.sin(theta)).applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y);
-     const rear=angle==='rear',low=angle==='low'||rear,d=low?2.24:4.65;
+     const rear=angle==='rear',low=angle==='low'||rear,d=low?2.24:4.89;
      const focus=pivot.clone();
-     if(low)focus.add(new T.Vector3(0,0,rear?-1.045:1.215).applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y));
+     const targetWheel=low?car.wheels.find(w=>w.front!==rear&&w.pivot.position.x<0).pivot:null;
+     if(low)focus.add(new T.Vector3(0,0,targetWheel.userData.restZ??targetWheel.position.z).applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y));
      const eye=focus.clone().addScaledVector(offset,d);
      eye.y=Math.max(lab.trail.ground.sample(eye.x,eye.z).y+.24,pivot.y+(low?.54:1.04+.42*Math.cos(f/95)));
-     const look=focus.clone();look.y+=low?car.wheels.find(w=>w.front!==rear&&w.pivot.position.x<0).pivot.position.y+.126:.83;
+     const look=focus.clone();look.y+=low?targetWheel.position.y+.126:.748;
      // Clear the course posts and grass passing directly in front of
      // the inspection camera, then restore the near field on the rocks.
      if(low&&!rear){

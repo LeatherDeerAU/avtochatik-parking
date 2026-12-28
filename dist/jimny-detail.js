@@ -61,7 +61,7 @@ export function offroadDetail(scene,car){
   function chassis(x,y,z){
     return vec(x,y,z).applyQuaternion(body.quaternion).add(body.position);
   }
-  const lift=mini?0:.035,handY=mini?1.124:1.101;
+  const handY=mini?1.124:1.101;
   function axle([left,right]){
     const a=left.pivot.position,b=right.pivot.position,z=left.pivot.userData.restZ??a.z,dir=left.front?1:-1;
     const at=t=>vec(0,0,0).lerpVectors(a,b,t);
@@ -69,7 +69,7 @@ export function offroadDetail(scene,car){
     const diff=independent?chassis(.035,.366,z):at(.54);
     if(!independent)link(at(.04),at(.96),.052,iron);
     add(round,iron,diff,.148,mini?.108:.135,.137);
-    link(diff,chassis(.04,.375+lift,0),.035,black);
+    link(diff,chassis(.04,.375,0),.035,black);
     for(const w of [left,right]){
       const {pivot}=w,s=Math.sign(pivot.position.x);
       const hub=(x,y=0,d=0)=>vec(x*s,y,d).applyQuaternion(pivot.quaternion).add(pivot.position);
@@ -81,17 +81,17 @@ export function offroadDetail(scene,car){
         link(diff,hub(-.075),.026,iron);
         link(mount,chassis(.26*s,.343,z-.18),.023,iron);
         link(mount,chassis(.26*s,.343,z+.18),.023,iron);
-      }else link(mount,chassis(.39*s,.405+lift,z-dir*.79),.031,iron);
-      const top=chassis((mini?.451:.526)*s,mini?.765:.825+lift,z);
-      link(mount,top,1,0x818b93,springs);
+      }else link(mount,chassis(.39*s,.405,z-dir*.79),.031,iron);
+      const top=chassis((mini?.451:.518)*s,mini?.765:.792,z);
+      link(mount,top,1,mini?0x818b93:0x454c54,springs);
       for(const end of [mount,top])add(round,iron,end,.088,.022,.088);
       const foot=vec(0,0,0).copy(mount);foot.z-=.125*dir;foot.y-=.03;
-      const cap=chassis((mini?.455:.516)*s,mini?.74:.812+lift,z-.19*dir);
+      const cap=chassis((mini?.455:.513)*s,mini?.74:.782,z-.19*dir);
       link(mount,foot,.032,iron);
       link(foot,cap,.015,alloy);
-      link(foot,vec(0,0,0).copy(foot).lerp(cap,.58),.031,gold);
+      link(foot,vec(0,0,0).copy(foot).lerp(cap,.58),.031,mini?gold:0x98652e);
       link(cap,vec(0,0,0).copy(cap).lerp(foot,.22),.034,black);
-      link(chassis(.365*s,.42+lift,0),chassis(.365*s,.46+lift,z+dir*.22),.052,black);
+      link(chassis(.365*s,.42,0),chassis(.365*s,.46,z+dir*.22),.052,black);
     }
     if(left.front)link(at(.105).add(vec(0,-.045,.085)),at(.895).add(vec(0,-.045,.085)),.021,iron);
   }

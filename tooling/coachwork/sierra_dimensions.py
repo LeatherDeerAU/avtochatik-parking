@@ -51,10 +51,11 @@ assert set(wheels) == {'FL', 'FR', 'RL', 'RR'}
 for key, data in wheels.items():
     check(key + ' ground', data['ground'], 0, .00001)
     check(key + ' diameter', data['diameter'], .69)
-    check(key + ' width', data['width'], .228)
+    check(key + ' width', data['width'], .195)
     check(key + ' height', data['hub'][1], .345)
-    check(key + ' lateral', data['hub'][0], .706 if key[1] == 'L' else -.706)
-    check(key + ' longitudinal', data['hub'][2], 1.209101 if key[0] == 'F' else -1.040899)
+    half = .6975 if key[0]=='F' else .7025
+    check(key + ' lateral', data['hub'][0], half if key[1] == 'L' else -half)
+    check(key + ' longitudinal', data['hub'][2], 1.095 if key[0] == 'F' else -1.155)
 
 vehicle = gather()
 body = np.concatenate([v for k, v in panels.items() if not k.startswith('Spare')])
@@ -68,7 +69,8 @@ door = solar[(solar[:, 0] > .63) & (np.abs(solar[:, 2]) < .2)]
 rear = privacy[(privacy[:, 0] > .63) & (np.abs(privacy[:, 2] + .98) < .20)]
 windshield = solar[np.abs(solar[:, 0]) < .12]
 rocker = gather('Rocker guard')
-body_height = vehicle[:, 1].max() - rocker[:, 1].max()
+roof_height = max(v[:, 1].max() for k,v in panels.items() if not k.startswith('Scuttle vents'))
+body_height = roof_height - rocker[:, 1].max()
 spare = gather('Spare')
 lights = gather('Lamp · projector')
 values = {
@@ -84,6 +86,8 @@ values = {
     'clearance': float(gather('Chassis', 'Articulated')[:, 1].min()),
     'steel': float(np.ptp(gather('Pressed door skin', 'Continuous wing')[:, 0])),
     'flares': float(np.ptp(gather('Formed wheel arch')[:, 0])),
+    'roof_height': float(roof_height),
+    'rear_track': wheels['RL']['hub'][0] - wheels['RR']['hub'][0],
     'track': wheels['FL']['hub'][0] - wheels['FR']['hub'][0],
     'wheelbase': wheels['FL']['hub'][2] - wheels['RL']['hub'][2],
     'windscreen_degrees': math.degrees(math.atan2(b[1] - a[1], a[2] - b[2]))
@@ -93,16 +97,17 @@ for name, pane in [('door', door), ('rear_side', rear), ('windshield', windshiel
     ratio = glass_height / body_height
     values[name + '_glass_height'] = glass_height
     values[name + '_glass_fraction'] = float(ratio)
-    assert .42 <= ratio <= .45, (name, ratio)
-values['length_height_ratio'] = values['bumpers'] / values['height']
+    # Targets estimated from the visible openings of the factory drawing.
+    check(name+' clear opening',glass_height,dict(door=.44,rear_side=.427,windshield=.39)[name],.015)
+values['length_height_ratio'] = values['bumpers'] / values['roof_height']
 check('length/height', values['length_height_ratio'], 2.02, .005)
-check('bonnet reduction', 1 - values['bonnet_length'] / .9709, .10, .005)
-check('belt drop', 1.1876 - values['glass_bottom'], .07, .0101)
-check('sill lift', values['sill_bottom'] - .348, .035)
-for key, target in dict(length=3.625, bumpers=3.48, spare_axis=.943, headlamp_diameter=.274, height=1.72, clearance=.21,
-                        steel=1.48, flares=1.645, track=1.412, wheelbase=2.25).items():
+check('bonnet',values['bonnet_length'],.97,.012)
+check('window sill',values['glass_bottom'],1.10,.012)
+check('rocker',values['sill_bottom'],.35,.012)
+for key, target in dict(length=3.625, bumpers=3.48, spare_axis=.934, headlamp_diameter=.214, roof_height=1.72, height=1.73, clearance=.21,
+                        steel=1.48, flares=1.645, track=1.395, rear_track=1.405, wheelbase=2.25).items():
     check(key, values[key], target)
-check('windscreen_degrees', values['windscreen_degrees'], 72, .1)
+check('centreline frame chord', values['windscreen_degrees'], 55, 1.5)
 check('lowest point', vehicle[:, 1].min(), 0, .00001)
 print('JB74 dimensions OK', values)
 if args.json:

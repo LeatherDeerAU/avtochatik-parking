@@ -45,13 +45,13 @@ for(const mini of [false,true]){
       assert(tris<120000&&tris>50000);
       assert(Math.abs(bounds.min.y)<EPS);
       assert(Math.abs(size.z-(mini?3.395:3.625))<EPS);
-      assert(Math.abs(size.y-(mini?1.635:1.72))<.001);
+      assert(Math.abs(size.y-(mini?1.635:1.73))<.001);
     }
     const p=new T.Vector3(),axis=new T.Vector3();
     for(const w of wheels){
       const s=w.pivot.position.x>0?1:-1;
-      const z=mini?(w.front?1.145:-1.135):(w.front?1.209101:-1.040899);
-      const x=s*(mini?.635:.706);
+      const z=mini?(w.front?1.145:-1.135):(w.front?1.095:-1.155);
+      const x=s*(mini?.635:w.front?.6975:.7025);
       const c=calipers.find(o=>o.userData.caliperFor===w.corner);
       assert.equal(c.parent,w.pivot);
       assert(w.pivot.position.distanceTo(new T.Vector3(x,radius,z))<1e-6);
@@ -67,8 +67,8 @@ for(const mini of [false,true]){
       });
       assert(Math.abs(peak-radius)<.001);
       if(!mini && !tier){
-        assert(Math.abs(outer-inner-.228)<EPS);
-        assert(Math.abs(outer-.820)<EPS);
+        assert(Math.abs(outer-inner-.195)<EPS);
+        assert(Math.abs(outer-(w.front?.795:.8))<EPS);
       }
       const q=c.quaternion.clone();
       for(const steer of [-.47,0,.47]){

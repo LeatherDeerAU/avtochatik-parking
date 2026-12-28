@@ -19,7 +19,7 @@ EXTRA = {
         test-traffic.mjs test-trail-audio.mjs test-trail-navigation.mjs
         test-tree-lod.mjs test-trophy.mjs''',
     'tooling/coachwork': '''
-        build.sh clearance.py distance.mjs finish_v2.py fleet.py studio.py sierra.py sierra_dimensions.py sierra_views.py sierra_export.py sierra_export.mjs jimny.py pack.mjs pajero.py
+        build.sh clearance.py distance.mjs finish_v2.py fleet.py studio.py sierra.py sierra_dimensions.py sierra_surface.py sierra_views.py sierra_export.py sierra_export.mjs jimny.py pack.mjs pajero.py
         prepare.mjs precision.mjs rebuild-4x4.sh shapes.py showroom.py swift.py''',
     'tooling/network': '''
         bench-expedition.mjs career-smoke.mjs career.test.mjs channel.mjs club.test.mjs
