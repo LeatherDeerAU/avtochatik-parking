@@ -2,31 +2,10 @@
 from math import atan2, cos, sin, tau, pi, hypot, copysign
 import bpy
 import studio as b
-from studio import rect, oval, seq, reduced, rounded_loop, pressing, SIDES, blend
-
-def group(name):
-    if b.fixed.verts:
-        obj=b.fixed.finish(name)
-        b.fixed=b.Parts()
-        return obj
+from studio import rect, oval, seq, reduced, rounded_loop, pressing, SIDES, blend, group
 
 def organise():
-    labels=['01  Pressed body','02  Greenhouse','03  Fender flares and sills',
-            '04  Nose and grille','05  Front and rear bumpers','06  Lighting',
-            '07  Tailgate','08  Cabin','09  Wheels','10  Running gear','11  External fittings']
-    bins=[bpy.data.collections.new(n) for n in labels]
-    for c in bins:bpy.context.scene.collection.children.link(c)
-    keys=[('Cabin',7),('Door sash',1),('Windshield',1),('Quarter light',1),('Glass',1),
-          ('Formed wheel arch',2),('Rocker',2),('Liner',2),('Grille',3),('Nose',3),
-          ('Bumper',4),('Plate',4),('Skid',4),('Lamp',5),('Spare',6),('Gate',6),
-          ('Tail',6),('Side hinged',6),('Chassis',9),('Articulated',9),
-          ('Hardware',10),('Scuttle vents',10),('Jimny',6),('SUZUKI',6),('JIMNY',4)]
-    for obj in list(bpy.context.view_layer.objects):
-        if obj==b.master:continue
-        index=next((i for name,i in keys if obj.name.startswith(name)),0)
-        if obj.get('wheel') or obj.get('caliperFor'):index=8
-        bins[index].objects.link(obj)
-        bpy.context.scene.collection.objects.unlink(obj)
+    b.organise_parts()
     bpy.context.scene['bodyLength']=3.48
     bpy.context.scene['spareLength']=3.625
     bpy.context.scene['frontTrack']=1.395

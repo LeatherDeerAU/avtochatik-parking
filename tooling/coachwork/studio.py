@@ -63,19 +63,19 @@ def palette():
     global enamel,clad,bumper,seal,void,grille,glass,privacy,roof,steel,satin,chrome,rim,tyre,leather,cloth,scarlet,amber,led,stop,lens,red,mirror,shell
     enamel=finish('Color_F03','858d90',.235,.19,coat=1) if J else finish('H58A White Pearl','f5f4ed',.26,.42,coat=.97)
     bumper=finish('Grained polymer','24272a' if J else '2c3035',.72 if J else .59,.05 if J else .035)
-    clad=bumper if J else finish('H58A pearl cladding','d9dadd',.33,.27,coat=.7)
+    clad=bumper if J else finish('H58A pearl cladding','f1f0eb',.28,.35,coat=.94)
     roof=finish('Obsidian roof','858d90',.235,.19,coat=1) if J else enamel
     seal=finish('EPDM','15181d',.54)
     void=finish('Cavities','080a0d',.9)
     grille=finish('Radiator','383e43',.49,.4)
-    glass=finish('Solar glass','182d3e' if J else '2d4352',.05 if J else .085,.2,.465 if J else .39,coat=.82 if J else .72)
-    privacy=finish('Privacy glass','192832',.05 if J else .115,.15,.815 if J else .66,coat=.85 if J else .68)
-    lens=finish('Optical polycarbonate','c0d8ef',.058,.28,.16,coat=1)
+    glass=finish('Solar glass','182d3e' if J else '2d4352',.05 if J else .062,.2,.465 if J else .473,coat=.82 if J else .72)
+    privacy=finish('Privacy glass','192832',.05 if J else .068,.15,.815 if J else .812,coat=.85 if J else .68)
+    lens=finish('Optical polycarbonate','c0d8ef',.058,.28,.16 if J else .105,coat=1)
     red=finish('Ruby cover','cb0312' if J else 'e40c18',.07 if J else .098,.25,.64 if J else .46,coat=1)
     satin=finish('Turned alloy','b8c0c6',.27,.63)
     chrome=finish('Mirror chrome','edf2fa',.135,.86)
     steel=finish('Forged steel','606973',.39,.53)
-    rim=finish('Rims','868989' if J else 'bfc3c8',.24,.63,coat=.52)
+    rim=finish('Rims','868989' if J else '95999c',.24,.63,coat=.52)
     tyre=finish('Tyre','16191b' if J else '1b1e22',.85 if J else .78)
     leather=finish('Interior graphite','292e35',.59)
     cloth=finish('Interior herringbone','535c64' if J else '636267',.86)
@@ -134,7 +134,7 @@ def patch(name,mat,rows,normal,*,wrap=False,thickness=.009,lip=.0016,project=Tru
     a,b,c,_=faces[len(faces)//2]
     if (Vector(verts[b])-Vector(verts[a])).cross(Vector(verts[c])-Vector(verts[b])).dot(Vector(normal))<0:
         faces=[tuple(reversed(f)) for f in faces]
-    if J and name=='Continuous wing':
+    if name=='Continuous wing':
         # The middle quad can land on the nearly tangent edge of the
         # opening. Use the signed area of the full skin for solidification.
         area=sum((Vector(verts[b])-Vector(verts[a])).cross(Vector(verts[c])-Vector(verts[a])).dot(Vector(normal))
@@ -157,7 +157,7 @@ def patch(name,mat,rows,normal,*,wrap=False,thickness=.009,lip=.0016,project=Tru
     if lip:
         modifier(obj,'BEVEL',width=lip,segments=2,limit_method='ANGLE',angle_limit=radians(55),harden_normals=True)
         modifier(obj,'WEIGHTED_NORMAL',keep_sharp=True,weight=30,mode='FACE_AREA_WITH_ANGLE')
-    if J and project and mat==enamel:
+    if project and mat==enamel:
         # Keep the specular flow of the uncut SubD skin across panel breaks.
         # Only the outer contact surface inherits normals. Rolled edges and
         # inner returns keep their own normals from the bevel stack.
@@ -221,13 +221,13 @@ def config(jimny):
     J=jimny
     key='jimny-jb74' if J else 'pajero-h58a'
     stage=int(os.getenv('COACH_PASS','3'))
-    F,B,W,H,R=(1.631,-1.622,.73430,1.720,.345) if J else (1.592,-1.505,.707,1.635,.3305)
+    F,B,W,H,R=(1.631,-1.622,.73430,1.720,.345) if J else (1.643,-1.601,.706,1.635,.3305)
     axles=[(1.095,.6975),(-1.155,.7025)] if J else [(1.145,.635),(-1.135,.635)]
-    s1,s2=(-.631,.563) if J else (-.46,.653)
-    belt,capY,archY,archW=(1.070,1.033,.809,.431) if J else (1.008,.919,.783,.388)
+    s1,s2=(-.631,.563) if J else (-.557,.617)
+    belt,capY,archY,archW=(1.070,1.033,.809,.431) if J else (1.042,.878,.763,.398)
     trim=.8225 if J else .7375
-    tail=(0,.934,-1.7875) if J else (.15,.911,-1.603)
-    glassY=1.558 if J else 1.475
+    tail=(0,.934,-1.7875) if J else (-.081,.84,-1.699)
+    glassY=1.558 if J else 1.522
 
 
 # Each guide ring has 44 vertices, from the bonnet centreline around both
@@ -237,9 +237,9 @@ def config(jimny):
 def build_master():
     global master,net
     A=capY;L=belt;D=glassY
-    c=.689 if J else .685
-    ftop=.352 if J else .281
-    back=B+(.069 if J else .115)
+    c=.689 if J else .732
+    ftop=.352 if J else .274
+    back=B+(.069 if J else .159)
     rows=[
         (.26,W-.065,F-.07,B+.05),(.39,W-.043,F-.04,B+.025),
         (.436,W-.014,F-.025,B+.015),(.484,W-.008,F-.02,B+.01),
@@ -279,13 +279,37 @@ def build_master():
                      (H-.092,W-.087,ftop-.022,back+.019),
                      (H-.059,W-.110,ftop-.061,back+.059),
                      (H-.029,W-.182,ftop-.115,back+.109)]
+    else:
+        # H58A. Two slim folds on the flank, rising bonnet and a rolled
+        # cantrail. The light opening is below the upper shoulder.
+        rows[1:18]=[
+            (.377,W-.032,F-.04,B+.025),(.418,W-.014,F-.025,B+.015),
+            (.454,W-.004,F-.02,B+.01),(.568,W-.003,F-.017,B+.009),
+            (.593,W+.003,F-.016,B+.007),(.607,W-.008,F-.014,B+.006),
+            (.63,W-.006,F-.012,B+.005),(.742,W+.001,F-.005,B),
+            (.823,W+.003,F,B),(.847,W+.002,F,B),(.866,W+.001,F-.001,B+.001),
+            (.887,W,F-.004,B+.002),(.913,W-.001,F-.029,B+.003),
+            (.939,W-.003,F-.238,B+.005),(.958,W-.015,c+.186,B+.008),
+            (1.016,W-.019,c+.048,B+.012),(L+.009,W-.022,c,B+.015)]
+        rows[18:26]=[
+            (L+.063,W-.031,c-.064,B+.027), (1.315,W-.069,.48,B+.077),
+            (D-.041,W-.111,ftop+.04,back-.032),(D+.006,W-.118,ftop,back),
+            (D+.047,W-.126,ftop-.039,back+.023),(H-.044,W-.143,ftop-.066,back+.042),
+            (H-.027,W-.178,ftop-.099,back+.087),(H-.016,W-.228,ftop-.195,back+.193)]
     net=[]
     for i,(y,w,f,b) in enumerate(rows):
-        rad=(.085 if J else .126) if i<22 else (.105 if J else .138)
-        bow=.038 if J else .063
+        rad=(.085 if J else .088) if i<22 else (.105 if J else .138)
+        bow=.038 if J else .045
         def end(z,d):
             # Paired crown and negative press lines on the bonnet.
             bump=(.55 if i==12 else 1 if 13<=i<=14 else .4 if i==15 else 0)*(.022 if J else .029)
+            if not J and d==1:
+                rise={12:0,13:.009,14:.021,15:.055,16:.035,17:.022,18:.012}.get(i,0)
+                relief={12:.2,13:.84,14:1,15:.88,16:.22}.get(i,0)
+                return [(w*u,y+rise*(1-u**12)+relief*h,z-bow*b) for u,h,b in [
+                    (0,.007,0),(.27,.005,.054),(.56,.003,.201),(.74,.000,.356),
+                    (.79,-.005,.446),(.847,.009,.614),(.935,.005,.865),
+                    (.989,0,1.27),(.997,0,2.88)]]
             if J and d==1:
                 k={12:.23,13:.83,14:1,15:.88,16:.28}.get(i,0)
                 rise={12:0,13:.007,14:.024,15:.059,16:.064,17:.061,18:.037,19:.012,20:.007}.get(i,0)
@@ -370,30 +394,30 @@ def shell_panels():
         vs=sorted(set([v0,2.4,3,4,5,6,7,7.5,8,8.5,9,10,11,top,12.5,13,14,14.5,15,15.4,15.8,16.3,beltV]))
         if stage<3:patch('Door outer skin',enamel,[flank(s,s1+.002,shut(v)-.002,v,12) for v in vs],(s,0,0))
         else:
-            centre=s1+(.190 if J else .144)
-            handle=capY-.094
+            centre=s1+(.190 if J else .146)
+            handle=capY-.094 if J else .958
             offsets=(-.06,-.044,-.029,0,.029,.044,.06)
-            inset=sorted(set(vs+[vr(handle+t) for t in offsets+((-.015,.015) if J else ())]))
+            inset=sorted(set(vs+[vr(handle+t) for t in offsets+(-.015,.015)]))
             columns=(-.119,-.09,-.072,-.05,0,.05,.072,.09,.119)
-            if J:columns=sorted(columns+(-.025,.025))
+            columns=sorted(columns+(-.025,.025))
             def outer(v):
                 return [side(s,z,v) for z in [s1+.002]+[centre+t for t in columns]+seq(-.11,shut(v)-.002,7)]
             panel=patch('Pressed door skin',enamel,[outer(v) for v in inset],(s,0,0))
             mesh=panel.data
-            if J:normals=[c.vector.copy() for c in mesh.corner_normals]
+            normals=[c.vector.copy() for c in mesh.corner_normals]
             for vertex in mesh.vertices:
                 x,z,y=vertex.co
                 a=((z+centre)/.102)**2+((y-handle)/.058)**2
-                if a<1:vertex.co.x-=s*(.015 if J else .021)*(1-a)**2
+                if a<1:vertex.co.x-=s*(.015 if J else .013)*(1-a)**2
             mesh.update()
-            if J:
+            if normals:
                 # The hand recess is pressed into the door after shrinkwrap.
                 # Apply the derivative of the same relief to the guide normals.
                 for corner,n in zip(mesh.loops,normals):
                     x,z,y=mesh.vertices[corner.vertex_index].co
                     r2=((z+centre)/.102)**2+((y-handle)/.058)**2
                     if r2>=1:continue
-                    grad=4*.015*s*n.x*(1-r2)
+                    grad=4*(.015 if J else .013)*s*n.x*(1-r2)
                     n.y-=grad*(z+centre)/.102**2
                     n.z-=grad*(y-handle)/.058**2
                     n.normalize()
@@ -408,7 +432,7 @@ def shell_panels():
                 return [at(s*u,v) for u in seq(q,boundary,13)]
             # Retopologise the fender around the actual arch curve. Quads
             # continue unbroken from the shut line to the lamp return.
-            power=.59 if J else .87
+            power=.59 if J else .7
             cy=R+.03
             def signed(t):
                 return copysign(abs(t)**power,t)
@@ -416,17 +440,17 @@ def shell_panels():
             lower=[(near,at(11,v)[1]) for v in vs if v<=top]
             lower += [(u,capY) for u in seq(near,end,16)[1:]]
             inner=[]
-            if J:
+            if J or d<0:
                 # The last column follows the cheek all the way down to the
                 # bumper. Terminating it at the hood corner leaves a wedge
                 # of daylight behind a steeply raked arch.
                 angles=seq(0,.255,len(lower)-17)+seq(.255,.683,16)[1:]
-                return_v=rows_between(top,vr(.588 if d<0 else .638),.5)
+                return_v=rows_between(top,vr((.588 if J else .683) if d<0 else .638),.5)
                 for v in return_v[1:]:
                     x,y,zz=at(boundary,v)
                     lower.append((zz,y))
-                angles+=seq(.683,.903 if d<0 else .825,len(lower)-len(angles)+1)[1:]
-            else:angles=seq(0,.255,len(lower)-17)+seq(.255,.79,16)[1:]
+                angles+=seq(.683,(.903 if J else .83) if d<0 else .825,len(lower)-len(angles)+1)[1:]
+            else:angles=seq(0,.255,len(lower)-17)+seq(.255,.723,16)[1:]
             for t in (a*pi for a in angles):
                 if J:
                     a,h=arch_section(t/pi,.025)
@@ -437,13 +461,23 @@ def shell_panels():
                 for i,(a,b) in enumerate(zip(inner,lower)):
                     u,y=blend(a,b,t)
                     v=vr(max(.434 if J else .399,y))
-                    if J and i>=len(vs)+8 and d*(u-at(boundary,v)[2])>0:
+                    if (J or d<0) and i>=len(vs)+8 and d*(u-at(boundary,v)[2])>0:
                         u=at(boundary,v)[2]
                     points.append(side(s,u,v))
                 return points
             skin=[bridge(t) for t in seq(0,1,6)]
             extensions=[]
-            if J and d<0:
+            if not J and d>0:
+                # Close the triangular region between the curved arch
+                # termination and the indicator. Share the border vertices
+                # with the wing so bevel and normal transfer run only once.
+                corner=[]
+                for strip in skin:
+                    edge=strip[-1]
+                    v=vr(edge[1])
+                    corner.append([edge]+[at(s*u,v) for u in seq(u_for(edge[2],v),6.56,9)[1:]])
+                extensions=[(corner,(s,0,.4))]
+            if d<0:
                 # The rear quarter runs from the door shut to the tailgate.
                 # Carry the side grid over the arch and around the rear
                 # corner in one stamping, leaving only the real door gap.
@@ -452,14 +486,19 @@ def shell_panels():
                 for v in upper:
                     edge=at(s*boundary,v)
                     shoulder.append([side(s,u,v) for u in seq(near,edge[2],16)[:-1]]+[edge])
-                turn=[[at(s*u,v) for u in seq(boundary,22-5.70,12)]
-                      for v in [vr(.56)]+return_v[::-1]+upper[1:]]
+                def rear_corner(u,v):
+                    x,y,zz=at(s*u,v)
+                    # Follow the upsweep of the bumper return and leave
+                    # the exposed rear wheel opening free of painted tabs.
+                    if not J and y<.682 and u<15.44:
+                        y+=.069*(1-(u-boundary)/1.09)*min(1,(.682-y)/.064)
+                    return x,y,zz
+                turn=[[rear_corner(u,v) for u in seq(boundary,22-5.70,12)]
+                      for v in [vr(.56 if J else .607)]+return_v[::-1]+upper[1:]]
                 first=len(lower)-len(return_v)-16
                 skin[-1][first:]=shoulder[0]+[at(s*boundary,v) for v in return_v[1:]]
                 extensions=[(shoulder,(s,0,0)),(turn,(s,0,-1))]
             patch('Continuous wing',enamel,skin,(s,0,0),extensions=extensions)
-            if d<0 and not J:
-                patch('Rear shoulder',enamel,[span(v) for v in vs if v>=top],(s,0,0))
             if d>0:
                 def front_edge(v):
                     q=u_for(shut(v)+.002,v)
@@ -471,21 +510,15 @@ def shell_panels():
     # Back door, clamshell and windscreen surround, continued over the header.
     for sign in SIDES:
         q,cut=22,5.68
-        vv=[vr(.56 if J else .636),8,8.5,9,10,11,top,12.5,13,14,15,16,beltV]
+        vv=[vr(.56 if J else .607),8,8.5,9,10,11,top,12.5,13,14,15,16,beltV]
         vv=sorted(set(vv+[vr(archY+.014),vr(archY-.05)]))
-        if not J:
-            def rear_bound(v):
-                amount=max(0,min(1,(archY+.014-at(11,v)[1])/.164))
-                return 7.65-amount*1.48
-            patch('Tail return',enamel,[[at(q+sign*u,v) for u in seq(cut+.02,rear_bound(v),8)]
-                                        for v in vv],(sign,0,-1))
         if stage>=2:
             fixed.surface(void,[[(x,y,z+.004) for x,y,z in [at(q+sign*u,v) for u in (cut-.09,cut+.09)]] for v in vv])
     for d in SIDES:
         q=0 if d>0 else 22
         if d<0:
             patch('Side hinged rear door',enamel,[[at(q+u,v) for u in seq(-5.66,5.66,22)]
-                for v in [vr(.56 if J else .636),8,8.5,9,10,11,top,12.5,13,14,15,16,beltV]],(0,0,-1))
+                for v in [vr(.56 if J else .607),8,8.5,9,10,11,top,12.5,13,14,15,16,beltV]],(0,0,-1))
         else:
             for name,vv in [('Bonnet',[top+.09,12.5,13,13.5,14,14.4,14.8,15,15.35,15.8]),('Scuttle',[15.832,16.35,beltV])]:
                 patch(name,enamel,[[at(u,v) for u in seq(-7.65,7.65,40)] for v in vv],UP)
@@ -556,32 +589,28 @@ def aperture(name,p,n,dx,dy,shade,asym=0):
         fixed.surface(seal,[ring(inner,-.014),ring(inner,.001),ring(line(1.13),.003),ring(line(1.21),-.004)],True)
         fixed.surface(void,[ring(line(1.16),-.004),ring(line(1.43),-.005)],True)
     perimeter=line(1.36 if stage>=2 else 1)
-    if J:
-        # Rounded perimeter, four equal-index corner splits. A ruled grid
-        # removes the centre fan and its pinched reflection in the glass.
-        e=ring(perimeter,-.0065)
-        nx=len(e)//2-12
-        def node(i):return Vector(e[(2+i)%len(e)])
-        def surface(i,j):
-            u,v=i/nx,j/12
-            top=blend(node(0),node(nx),u)
-            bottom=blend(node(-12),node(nx+12),u)
-            row=Vector(blend(node(i),node(-12-i),v))
-            col=Vector(blend(node(-j),node(nx+j),u))
-            x,y,z=row+col-Vector(blend(top,bottom,v))
-            h=y-1.11
-            if n[0]:
-                return (n[0]*(.698-.075*h-.066*h*h-.0028*z*z),y,z)
-            if n[2]>0:
-                return x,y,.608-.674*(y-1.185)-.071*x*x
-            return x,y,-1.59+.109*(y-1.156)+.078*x*x
-        fixed.surface(shade,[[surface(i,j) for i in range(nx+1)] for j in range(13)])
-        return
-    centre=(.50+asym*.5,.5)
-    layers=[]
-    for t in (1,.82,.59,.30,.05,0):
-        layers.append(ring([blend(centre,v,t) for v in perimeter],-.0065+.006*(1-t*t)))
-    fixed.surface(shade,layers,True)
+    # Rounded perimeter, four equal-index corner splits. A ruled grid
+    # removes the centre fan and its pinched reflection in the glass.
+    e=ring(perimeter,-.0065)
+    nx=len(e)//2-12
+    def node(i):return Vector(e[(2+i)%len(e)])
+    def surface(i,j):
+        u,v=i/nx,j/12
+        top=blend(node(0),node(nx),u)
+        bottom=blend(node(-12),node(nx+12),u)
+        row=Vector(blend(node(i),node(-12-i),v))
+        col=Vector(blend(node(-j),node(nx+j),u))
+        x,y,z=row+col-Vector(blend(top,bottom,v))
+        h=y-1.11
+        if not J:
+            return tuple(Vector((x,y,z))+Vector(n)*(.047*u*(1-u)*v*(1-v)))
+        if n[0]:
+            return (n[0]*(.698-.075*h-.066*h*h-.0028*z*z),y,z)
+        if n[2]>0:
+            return x,y,.608-.674*(y-1.185)-.071*x*x
+        return x,y,-1.59+.109*(y-1.156)+.078*x*x
+    fixed.surface(shade,[[surface(i,j) for i in range(nx+1)] for j in range(13)])
+
 
 def cabin_side(s,base):
     def locate(front,t,k):
@@ -593,11 +622,15 @@ def cabin_side(s,base):
         left=at(14.35,v)[2]
         right=at(7.65,v)[2]
         a,b=(s1+.002,right) if front else (left,s1-.002)
+        if not J and not front:
+            # The leading edge of the fixed quarter window slopes forward.
+            k0=min(1.,t/.147,(1-t)/.151)
+            return side(s,a+(b-a)*t-.123*(1-k)*max(0,k0)*t,v)
         return side(s,a+(b-a)*t,v)
     for front in (True,False):
         aperture('Door sash' if front else 'Quarter light frame',
-            lambda t,k:locate(front,t,k),(s,0,0),(.049 if J else .043) if front else (.051 if J else .073),.062 if J else .063,
-            glass if front else privacy,.010 if front else .014)
+            lambda t,k:locate(front,t,k),(s,0,0),(.049 if J else .042) if front else (.051 if J else .143),.062 if J else (.043 if front else .044),
+            glass if front else privacy,.010 if front else (.014 if J else -.122))
     if stage>=2:
         fixed.surface(void,[[side(s,s1+d,v,-.003) for d in (-.009,.009)] for v in seq(base,22,12)])
 
@@ -606,7 +639,7 @@ def cabin_end(d,base):
     def locate(t,k):
         return at(q+(t-.5)*15.3,vr(at(11,base)[1]+(at(11,21.95)[1]-at(11,base)[1])*k))
     aperture('Windshield frame' if d>0 else 'Tailgate frame',locate,(0,0,d),
-        (.063 if J else .084) if d>0 else (.114 if J else .127),(.097 if J else .066) if d>0 else (.104 if J else .093),glass if d>0 else privacy)
+        (.063 if J else .068) if d>0 else (.114 if J else .119),(.097 if J else .04) if d>0 else (.104 if J else .087),glass if d>0 else privacy)
 
 def arch_section(t,dr):
     # Dimensioned trapezium with fillets at the upper and lower folds.
@@ -632,13 +665,17 @@ def flare(s,z):
             ts=[0,.0365,.085,.11,.187,.2095,.2305,.253,.32]
             return [arch_section(t,add) for t in ts+[.5]+[1-u for u in reversed(ts)]]
         rx,ry=a+add,archY-cy+add
-        exponent=.59 if J else .87
+        exponent=.59 if J else .7
         def pow1(x):return copysign(abs(x)**exponent,x)
         return [(-rx,y0)]+[(rx*pow1(cos(t)),cy+ry*pow1(sin(t))) for t in seq(pi,0,22)]+[(rx,y0)]
     def stations(r):
-        for u,y in line(r):
+        for (u,y),(_,datum) in zip(line(r),line(0)):
             # Cut the bumper end at the break in the fascia. The inner
             # wheel well continues inside the moulding, out of sight.
+            if not J and u*z>0 and datum<(.742 if z>0 else .672):
+                if datum<(.706 if z>0 else .627):continue
+                u=copysign((.261 if z>0 else .337)+r*.73,u)
+                y=.742 if z>0 else .672
             if J and u*z>0 and y<(.707 if z>0 else .672):
                 h=.707 if z>0 else .672
                 if y<.59:continue
@@ -650,12 +687,14 @@ def flare(s,z):
     def liner(x,r):
         return [(s*x,y,z+u*(1-.055*max(0,(y-.567)/.224) if u*z>0 and abs(u)>.265 else 1)) for u,y in stations(r)]
     edge=.112 if J else .056
-    layers=[(W-.023,edge+.008),(W+.004,edge+.006),(trim-.018,edge-.005),
-            (trim-.005,edge-.017),(trim,edge-.031),(trim-.001,.01),(trim-.008,.002),(trim-.027,0),(W-.025,0)]
     if J:
         layers=[(W-.023,.117),(W+.004,.115),(trim-.018,.095),
                 (trim-.004,.061),(trim+.000177,.052),(trim+.000177,.027),(trim-.004,.011),
                 (trim-.017,0),(W-.023,0)]
+    else:
+        layers=[(W-.01,.082),(W+.002,.075),(trim-.016,.058),
+                (trim-.004,.044),(trim+.000175,.032),(trim+.000175,.01),
+                (trim-.004,.002),(trim-.022,0),(W-.025,0)]
     rows=[path(x,r) for x,r in layers]
     patch('Formed wheel arch',clad,rows,(s,0,0),thickness=0,lip=0,project=False,sub=1 if stage>=2 else 0)
     core=.397 if J else .341
@@ -673,6 +712,13 @@ def flare(s,z):
         fixed.surface(void,[[(s*.402,y,z+d*dz),(s*.402,.402,z)] for y,dz in profile])
         fixed.surface(void,[[(s*x,y,z+d*dz) for x in (.405,.713)] for y,dz in
                             [profile[0],(.71,.446),(.62,.468),(.46,.473),profile[-1]]])
+    if not J:
+        # Seal the inner arch at the bumper returns. Remain inboard of the
+        # swept tyre region at full compression and full steering lock.
+        fixed.surface(void,[[(s*.344,y,z+d*dz) for y,dz in row] for row in [
+            [(.36,0),(.359,.23),(.36,.43)],
+            [(.55,0),(.562,.215),(.553,.442)],
+            [(.747,0),(.759,.252),(.738,.411)]]])
     # Black out the return underneath the headlight fascia.
     if d>0:
         fixed.surface(void,[[(s*x,y,z+dz) for x in (.46,W-.048)]
@@ -689,7 +735,7 @@ def flare(s,z):
     if z>0:
         fixed.surface(void,[[(s*x,y,dz) for x in (.46,W-.021)] for y,dz in [
             (.605,F-.059),(.66,F-.053),(.722,F-.091),(archY-.012,z+.183)]])
-    if stage>=2:
+    if stage>=2 and J:
         fixed.surface(seal,[path(W,edge+(.006 if J else .013)),path(W+.007,edge+(.004 if J else .008)),path(W+.009,edge+.002)])
         fixed.surface(seal,[path(trim-.012,.002),path(trim-.017,-.005),path(trim-.026,-.004)])
 
@@ -730,12 +776,35 @@ def provisional():
             flare(s,z)
             fixed.spin(tyre,(s*tr,R,z),(s,0,0),[(.19,-.089),(R-.03,-.092),(R,-.077),(R,.077),(R-.03,.092),(.19,.089)],48)
             fixed.spin(rim,(s*tr,R,z),(s,0,0),[(.197,.06),(.199,.09),(.167,.092),(.142,.075),(.05,.085)],32,True)
-    for d,front in [(1,F),(-1,B)]:
-        for m,lo,hi,z in [(clad,.374,.647,1.6975 if d==1 else B-.083),
-                          (enamel,.647,capY,front)]:
-            if d<0 and lo>.4:continue
-            fixed.surface(m,[[(x,y,z-d*t) for x,y in rect(0,(lo+hi)*.5,W*2,hi-lo,.04)] for t in (0,.132)],True,True)
-    fixed.spin(tyre,tail,(0,0,-1),[(R-.03,-.088),(R,-.07),(R,.067),(R-.03,.09),(.19,.09)],48,True)
+    import mini
+    mini.volumes()
+
+
+def group(name):
+    global fixed
+    if fixed.verts:
+        obj=fixed.finish(name)
+        fixed=Parts()
+        return obj
+
+def organise_parts():
+    labels=['01  Pressed body','02  Greenhouse','03  Fender flares and sills',
+            '04  Nose and grille','05  Front and rear bumpers','06  Lighting',
+            '07  Tailgate','08  Cabin','09  Wheels','10  Running gear','11  External fittings']
+    bins=[bpy.data.collections.new(n) for n in labels]
+    for c in bins:bpy.context.scene.collection.children.link(c)
+    keys=[('Cabin',7),('Door sash',1),('Windshield',1),('Quarter light',1),('Glass',1),
+          ('Formed wheel arch',2),('Rocker',2),('Liner',2),('Grille',3),('Nose',3),
+          ('Bumper',4),('Plate',4),('Skid',4),('Lamp',5),('Spare',6),('Gate',6),
+          ('Tail',6),('Side hinged',6),('Chassis',9),('Articulated',9),
+          ('Hardware',10),('Scuttle vents',10),('Jimny',6),('SUZUKI',6),('JIMNY',4),('PAJERO MINI',6),('MINI',4)]
+    for obj in list(bpy.context.view_layer.objects):
+        if obj==master:continue
+        index=next((i for name,i in keys if obj.name.startswith(name)),0)
+        if obj.get('wheel') or obj.get('caliperFor'):index=8
+        bins[index].objects.link(obj)
+        bpy.context.scene.collection.objects.unlink(obj)
+
 
 def build(jimny):
     global fixed
@@ -755,6 +824,9 @@ def build(jimny):
     if J:
         import sierra
         sierra.organise()
+    else:
+        import mini
+        mini.organise()
     bpy.context.view_layer.update()
     # Preserve the editable SubD cage in its own disabled collection in the
     # source .blend. Export and occlusion sampling see finished surfaces only.
@@ -783,7 +855,7 @@ def pressing(batch,m,profile,map3,t,bevel=.002):
     rings=[row(0,-t)]
     if bevel:rings.append(row(0,-bevel))
     rings.append(row(bevel,0))
-    if J and m==enamel:
+    if m==enamel:
         # Isolate the painted face from the bevel. Averaging the rolled
         # edge over the entire filler cap made it reflect like a dome.
         rings.append(row(bevel+.0015,0))
@@ -810,12 +882,12 @@ def rolling(z,track,s,spare=False):
         (R-.04,-.955*width),(R-.018,-.87*width),(R-depth,-.75*width),
         (R-depth,.75*width),(R-.018,.87*width),(R-.04,.955*width),
         (R-.079,width),(.243,.984*width),(.207,.935*width),(.191,(bead if J else .72)*width)],48 if J else 56)
-    for r,off in [(.218,.966),(R-.058,.987 if J else 1)]:
+    for r,off in [(.218,.966),(R-.058,.987 if J else .989)]:
         lathe(rubber,[(r-.003,width*off-.003),(r,width*off+(.0008 if not spare else 0)),(r+.003,width*off-.003)],48)
-    count=40 if J else 48
+    count=40 if J else 42
     for i in range(count):
         for j in (-1,0,1):
-            phase=(.55*.392-.132)*.848 if J else .41
+            phase=(.55*.392-.132)*.848 if J else (.355*.848+.098*.848)
             t=(i+(phase if not j else 0))*tau/count
             def cleat(scale,dr):
                 points=[]
@@ -824,7 +896,7 @@ def rolling(z,track,s,spare=False):
                     a=t+(v*(.392 if J else .355)*scale+u*(1 if j<=0 else -1)*(.132 if J else .098))*tau/count
                     points.append(point(R+dr-.012*max(0,(abs(x)-.646)/.18)**2,a,x*width))
                 return points
-            if J:
+            if J or not spare:
                 # No buried bottom cap under the carcass. Four relieved
                 # corners provide a round shoulder in the rolling direction.
                 top=cleat(.848,0)
@@ -857,19 +929,9 @@ def rolling(z,track,s,spare=False):
         sierra.alloy(w,point,lathe,rubber)
     for i in range(5):
         a=tau*i/5
-        for sign in (() if J else SIDES):
-            sec=[
-                 (.058,.012,.022,.054),(.095,.016,.019,.063),(.155,.022,.018,.072),(.187,.028,.023,.064)]
-            def coord(t):
-                r,f,h,d=t
-                def local(u,v):
-                    l=(f+h*u)*sign
-                    return point(hypot(r,l),a+atan2(l,r),d+v)
-                return [local(u,v) for u,v in [(-1,-.029),(1,-.029),(1,-.005),(.68,0),(-.61,0),(-1,-.005)]]
-            spokes=list(map(coord,sec))
-            w.surface(rim,spokes,True,True)
-            w.surface(chrome,[[blend(row[3],row[4],u) for u in (.12,.69)] for row in [
-                [tuple(Vector(p)+Vector(axis)*.00065) for p in ring] for ring in spokes]])
+        if not J:
+            import mini
+            mini.spoke(w,point,a)
         p=point(.052,a+pi/5,0)
         w.spin(void,p,axis,[(.014,.06),(.014,.062)],9,True)
         w.spin(chrome,p,axis,[(.009,.062),(.009,.073),(.007,.075)],6,True)
@@ -886,7 +948,7 @@ def rolling(z,track,s,spare=False):
         w.surface(grille,[[point(r,a+r*.94,d) for r in (.105,.144)] for d in (-.017,-.009)])
     lathe(steel,[(.079,-.027),(.08,.011),(.06,.018)],24,True)
     corner=('F' if z>0 else 'R')+('L' if s>0 else 'R')
-    if J:
+    if not spare:
         # Keep the contact edge exactly tangent without flattening the tread.
         for i,(x,y,zv) in enumerate(w.verts):
             if y<.000005 or y>2*R-.000005:
@@ -908,7 +970,7 @@ def frame():
         d=1 if z>0 else -1
         if J or z<0:
             springs.bar(steel,(-track+.084,R,z),(track-.084,R,z),.046,12)
-            springs.spin(grille,(.055,R,z),(1,0,0),[(.05,-.17),(.112,-.093),(.135 if J else .137,0),(.116,.08),(.054,.14)],16,True)
+            springs.spin(grille,(.055,R,z),(1,0,0),[(.05,-.17),(.112,-.093),(.135 if J else .1355,0),(.116,.08),(.054,.14)],16,True)
         springs.bar(grille,(.046,R,z),(0,.394,0),.035)
         for s in SIDES:
             x=(track-.185)*s
@@ -1031,40 +1093,6 @@ def crest(form,k=1):
             pressing(fixed,chrome,[((x*cos(a)-y*sin(a))*k,(x*sin(a)+y*cos(a))*k)
                  for x,y in [(0,.001),(.021,.036),(0,.071),(-.021,.036)]],form,.012*k,.0027*k)
 
-def mini_face():
-    top=capY-.003
-    bottom=.624
-    width=W-.013
-    def form(x,y,t):
-        u=abs(x)/width
-        return x,y,F+t-.043*u*u-.011*u**16-.008*((y-bottom)/(top-bottom)-.5)**2
-    border=rounded_loop(-width,width,bottom,top,.048,.036,16,5)
-    def back(x,y):
-        # The cut line on the curved wing moves forward towards the arch.
-        # Follow that line instead of terminating the lamp return in a plane.
-        z=1.42+.209*(capY-y)
-        return copysign(W-.015,x) if abs(x)>.64 else x,y,z
-    fixed.surface(enamel,[[form(x,y,0) for x,y in border],
-                      [form(x*1.012,y,-.008) for x,y in border],
-                      [back(x,y) for x,y in border]],True)
-    centre=[(x*(1+.43*(y-.787)),y) for x,y in rect(0,.781,.692,.222,.037)]
-    eyes=[[(s*(x+.167*(y-.769)),y+.033*(x-.5)) for x,y in rect(.515,.786,.278,.183,.034)] for s in SIDES]
-    perforate(enamel,border,[centre,*eyes],form)
-    radiator(centre,form,True)
-    fixed.mould(chrome,[form(x,y,.001) for x,y in centre],.009,8,True)
-    for s,path in zip(SIDES,eyes):
-        dish(chrome,path,form)
-        fixed.mould(seal,[form(x,y,.001) for x,y in path],.006,6,True)
-        beam(lambda x,y,t:form(x,y,t-.014),s*.467,.786,.078,detail=True)
-        beam(lambda x,y,t:form(x,y,t-.011),s*.592,.791,.043,True)
-        for x in seq(.56,.621,8):
-            fixed.bar(satin,form(s*x,.742,-.006),form(s*(x+.012),.854,-.006),.0014,5)
-        dome(lens,path,form,.018,.002)
-    pressing(fixed,seal,rect(0,.783,.132,.14,.026,3),lambda x,y,d:form(x,y,d+.006),.024)
-    crest(lambda x,y,t:form(x,y+.783,t+.019))
-    fixed.surface(void,[[form(x,h,-.004) for x in seq(-width+.018,width-.018,30)] for h in (top-.005,top+.005)])
-    fixed.surface(void,[[(x,y,F-.096) for x in (-W+.049,W-.049)] for y in (.63,capY-.018)])
-
 def word(label,loc,width,mat,back=False):
     text=bpy.data.curves.new(label,'FONT')
     text.body=label
@@ -1086,80 +1114,6 @@ def word(label,loc,width,mat,back=False):
     bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
     obj.select_set(False)
 
-def mini_lamps(path,form):
-    dish(chrome,path,form,.042)
-    fixed.mould(seal,[form(x,y,.001) for x,y in path],.005,6,True)
-    x=sum(x for x,y in path)/len(path);y=sum(y for x,y in path)/len(path)
-    for i,mat in enumerate((amber,stop,stop,satin)):
-        u,v=x,y+(1.5-i)*.062
-        w,h=.094,.057
-        part=rect(u,v,w,h,.011,2)
-        pressing(fixed,mat,part,lambda a,b,c:form(a,b,c-.008),.024,.004)
-        for j in range(4):
-            q=u+w*(j-1.5)*.177
-            fixed.bar(mat,form(q,v-h*.35,-.007),form(q,v+h*.35,-.007),.0025,5)
-        dome(red if mat==stop else lens,part,form,.007,.002)
-    dome(lens,path,form,.012,.003)
-
-def mini_valance(d):
-    front=d>0
-    z0=1.6672 if front else B-.077
-    bot=.333 if front else .35
-    top=.632 if front else .653
-    w=.714
-    mat=clad
-    def form(x,y,t):
-        u=abs(x)/w
-        return x,y,z0+d*(t-(.055 if front else .018)*u*u-(.032 if front else .016)*u**10-.015*((top-y)/(top-bot))**3)
-    outer=rounded_loop(-w,w,bot,top,.066,.056,18,4,5)
-    # Wrap the bumper round both cheeks, with a second support edge before
-    # the return. The arrestor and plate sit forward of the lower intake.
-    bz=1.519 if front else -1.502
-    def wrap(p,f):
-        x,y=p
-        a=form(x,y,0)
-        return (x*(1+.044*sin(f*pi*.9)),y+(top-y)*.06*f,blend(a,(x,y,bz),f)[2])
-    fixed.surface(mat,[[wrap(p,t) for p in outer] for t in (0,.12,.34,.75,1)],True)
-    # The lower valance rolls away under the cooling pack.
-    lip=[(bot+.018,.76,-.003),(bot-.001,.747,.003),(bot-.024,.659,-.006),
-         (bot-.039,.608,-.023),(bot-.042,.575,-.066)]
-    fixed.surface(mat,[[form(x*span,y,t) for x in seq(-.837,.837,18)] for y,span,t in lip])
-    if front:
-        intake=rect(0,(top+bot)*.5,.798,.193,.027)
-        fog=[oval(s*.535,(top+bot)*.5,.082,.082) for s in SIDES]
-        perforate(mat,outer,[intake,*fog],form,.052)
-        radiator(intake,form)
-        for s in SIDES:
-            beam(form,s*.535,(top+bot)*.5,.074)
-        eyes=[rect(s*.592,.798,.13,.288,.032) for s in SIDES]
-        def rear(x,y,d):
-            return x,y,B-.051-d+.12*(abs(x)-.54)
-        for s,p in zip(SIDES,eyes):
-            outer2=rect(s*.592,.796,.161,.32,.036)
-            perforate(clad,outer2,[p],rear,.032)
-            fixed.surface(clad,[[rear(x,y,d) for x,y in reduced(outer2,k)]
-                                for k,d in [(1,0),(1.05,-.01),(1.14,-.095)]],True)
-            mini_lamps(p,rear)
-    else:
-        tails=[rect(s*.546,.47,.165,.044,.014) for s in SIDES]
-        perforate(mat,outer,tails,form)
-        for path in tails:
-            dish(stop,path,form,.024)
-            dome(red,path,form,.007)
-    # Millimetre datums are the same as offroad/recovery.js.
-    x,y,z=(0,.373,1.683) if front else (-.015,.335,-1.59)
-    perforate(steel,rect(x,y,.157,.052,.022,3),[rect(x,y,.113,.024,.011,3)],lambda u,v,t:(u,v,z+d*t),.012)
-    fixed.surface(steel,[[(u,v,z+d*t) for u,v in rect(x,y,.157,.052,.022,3)] for t in (0,-.045)],True)
-    pressing(fixed,void,rect(x,y,.113,.024,.011,3),lambda u,v,t:(u,v,z+d*(t+(-.0008 if front else .0001))),.01,.001)
-    a=.499 if front else .775
-    px=0 if front else -.352
-    pz=z0+d*.023 if not px else B-.032
-    label='PAJERO MINI'
-    for m,wid,h,dist in [(seal,.348,.121,0),(amber,.331,.107,.005)]:
-        pressing(fixed,m,rect(px,a,wid,h,.009,2),lambda u,v,t:(u,v,pz+d*(t+dist)),.032,.002)
-    word(label,(px,a,pz+d*.007),.29,void,not front)
-
-
 def details():
     global spare_mat
     spare_mat=finish('Rear spare','16191b' if J else '1c1f23',.85 if J else .78)
@@ -1167,16 +1121,8 @@ def details():
         import sierra
         sierra.assemble()
         return
-    mini_face()
-    frame()
-    for s in SIDES:
-        mini_valance(s)
-        for z,track in axles:
-            flare(s,z)
-            rolling(z,track,s)
-    rolling(0,0,1,True)
-    cabin()
-    hardware()
+    import mini
+    mini.assemble()
 
 
 def cabin():
@@ -1260,8 +1206,8 @@ def cabin():
 def hardware():
     for s in SIDES:
         # Rounded mirror pod on a cast pedestal.
-        x=.842 if J else .797
-        z=.396 if J else .437
+        x=.842 if J else .786
+        z=.396 if J else .414
         y=belt+(.132 if J else .137)
         fixed.mould(bumper,[(s*.674,belt+.015,z+.04),(s*.728,y-.081,z+.012),(s*x,y-.07,z)],.031,9)
         def pod(u,v,t):
@@ -1271,26 +1217,20 @@ def hardware():
                     [(-.043,.97),(-.021,1),(.025,.98),(.059,.84),(.079,.48),(.084,.12)]],True,True)
         pressing(fixed,seal,reduced(path,.964),lambda u,v,t:pod(u,v,-.046-t),.013,.003)
         pressing(fixed,mirror,reduced(path,.851),lambda u,v,t:pod(u,v,-.047-t),.009)
-        if J:fixed.mould(lens,[pod(u,-.011,.087-u*u*2.7) for u in seq(-.012,.094,8)],.009,5)
-        else:fixed.mould(lens,[pod(u,-.02,.079-u*u*2) for u in seq(-.082,.082,6)],.009,5)
+        if not J:
+            import mini
+            mini.fittings(s)
+            continue
+        fixed.mould(lens,[pod(u,-.011,.087-u*u*2.7) for u in seq(-.012,.094,8)],.009,5)
         height=capY-.094
-        mid=s1+(.190 if J else .144)
+        mid=s1+.190
         def pull(u,v,d):
             return (s*(W+.027+d-.019*(u/.104)**4),height+v,mid+u)
-        pressing(fixed,enamel if J else satin,rect(0,0,.157 if J else .185,.036,.014,3),pull,.031,.006)
+        pressing(fixed,enamel,rect(0,0,.157,.036,.014,3),pull,.031,.006)
         for u in (-.079,.079):
             fixed.bar(bumper,(s*(W-.009),height,mid+u),pull(u,0,-.009),.021,10)
         fixed.spin(chrome,(s*(W+.004),height-.044,mid-.073),(s,0,0),[(.011,-.002),(.011,.005)],12,True)
-        if J:
-            pressing(fixed,amber,rect(.696,.888,.064,.035,.014,3),lambda z,y,d:(s*(W+.0065+d),y,z),.014)
-        else:
-            pressing(fixed,amber,rect(.798,.873,.086,.029,.01,2),lambda z,y,d:(s*(W+.007+d),y,z),.018)
-            pressing(fixed,clad,rect(.068,.558,1.038,.091,.029,3),lambda z,y,d:(s*(W+.016+d),y,z),.022,.008)
-        # Flexible rear mud guards, fuel door and rear gate hardware.
-        for axle,_ in ([] if J else axles):
-            z0=axle-archW-.009
-            pressing(fixed,bumper,rect(s*(trim-.112),.376,.189,.177,.022,2),
-                     lambda x,y,d:(x,y,z0+d+(y-.39)*.136),.011)
+        pressing(fixed,amber,rect(.696,.888,.064,.035,.014,3),lambda z,y,d:(s*(W+.0065+d),y,z),.014)
         if J and s<0:
             # The rear lower corner is clipped along the top of the arch.
             path=[(-.842,.932),(-.842,1.003),(-.839,1.013),(-.829,1.018),
@@ -1298,14 +1238,6 @@ def hardware():
                   (-.669,.888),(-.679,.885),(-.765,.885),(-.781,.891),(-.828,.919)]
             fixed.mould(void,[(s*(W+.0074),v,u) for u,v in path],.0023,6,True)
             pressing(fixed,enamel,reduced(path,.955),lambda z,y,d:(s*(W+.0075+d),y,z),.008,.0015)
-        elif not J and s<0:
-            fixed.mould(seal,[(s*(W+.002),v,u) for u,v in rect(-.708,capY-.084,.144,.123,.02,3)],.0021,5,True)
-        # Wiper arms and curved blades follow the lower cowl.
-        a=s*.276
-        def pane(u,k):
-            x,h,z=at(u,17.92+k)
-            return x,h,z+.018
-        if not J:fixed.mould(seal,[pane(t,.195*(1-i/8)) for i,t in enumerate(seq(2.17*s,2.17*s-2.67,8))],.007,5)
         if J:
             # Long dark blades follow the base of the windscreen, with a
             # second arm at each articulated spindle.
@@ -1318,20 +1250,11 @@ def hardware():
             fixed.bar(bumper,(x0,belt+.055,.746),a,.012)
             fixed.bar(steel,a,c,.006)
             fixed.mould(seal,[glass_pt(x,belt+.121-(x-x1)*.056) for x in seq(x1-.218,x1+.218,7)],.009,6)
-        else:fixed.bar(bumper,(s*.417,belt+.004,.68),pane(2.17*s-1.3,.1),.008)
+    if not J:return
     if J:
         # The spindle bridges the recessed tail glass to the arm.
         fixed.spin(bumper,(.43,belt+.118,B+.041),(0,0,-1),[(.023,-.01),(.021,.04),(.012,.044)],12,True)
         fixed.bar(seal,(.43,belt+.118,B),(.298,belt+.201,B+.009),.012)
         fixed.bar(seal,(.095,belt+.193,B+.014),(.492,belt+.216,B+.01),.009)
-    else:
-        fixed.bar(seal,(0,belt+.047,B-.003),(.235,belt+.087,B-.012),.009)
-        fixed.bar(seal,(.094,belt+.075,B-.017),(.484,belt+.102,B-.017),.009)
     pressing(fixed,seal,rect(0,glassY+(.045 if J else -.008),.171 if J else .302,.058,.015,3),lambda x,y,t:(x,y,at(22,20.55)[2]-.03-t),.066)
     pressing(fixed,stop,rect(0,glassY+(.045 if J else -.008),.143 if J else .261,.031,.01,3),lambda x,y,t:(x,y,at(22,20.55)[2]-.034-t),.011)
-    if J:return
-    for h in (.745,.994):
-        pressing(fixed,bumper,rect(.512,h,.109,.042,.012,2),lambda x,y,d:(x,y,B+.003-d),.043)
-    fixed.bar(bumper,(-.453,.951,B-.016),(-.315,.951,B-.015),.019,8)
-    word('PAJERO MINI',(-.342,.672,B-.018),.203,steel,True)
-    word('MITSUBISHI',(-.338,.903,B-.014),.225,steel,True)

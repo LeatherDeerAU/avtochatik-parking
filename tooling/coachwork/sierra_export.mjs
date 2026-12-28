@@ -8,11 +8,13 @@ const require=createRequire(resolve('model-sources/passat/package.json'));
 const {NodeIO}=require('@gltf-transform/core');
 const {ALL_EXTENSIONS,KHRTextureTransform}=require('@gltf-transform/extensions');
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
-const doc=await io.read('outputs/coachwork/jimny-jb74-tangents.glb'),root=doc.getRoot();
+const mini=process.argv.includes('pajero-h58a');
+const key=mini?'pajero-h58a':'jimny-jb74';
+const doc=await io.read('outputs/coachwork/'+key+'-tangents.glb'),root=doc.getRoot();
 const make=name=>doc.createTexture(name).setImage(readFileSync('dist/assets/surface/'+name+'.png')).setMimeType('image/png');
-const orm=make('jimny-jb74-orm'),normal=make('paint-normal');
+const orm=make(key+'-orm'),normal=make('paint-normal');
 const ext=doc.createExtension(KHRTextureTransform);
-const materials=['Color_F03','Obsidian roof','Grained polymer'];
+const materials=mini?['H58A White Pearl','H58A pearl cladding','Grained polymer']:['Color_F03','Obsidian roof','Grained polymer'];
 for(const p of root.listMeshes().flatMap(m=>m.listPrimitives())){
  if(!materials.includes(p.getMaterial().getName())){p.setAttribute('TANGENT',null);p.setAttribute('TEXCOORD_0',null);continue}
  const tangents=p.getAttribute('TANGENT'), normals=p.getAttribute('NORMAL');
@@ -43,5 +45,5 @@ console.log(report.issues.numErrors,report.issues.numWarnings,report.issues.mess
 assert.equal(report.issues.numErrors,0);
 assert.equal(report.issues.numWarnings,0);
 assert(report.info.hasTextures && report.info.totalTriangleCount < 120000);
-writeFileSync('outputs/coachwork/jimny-jb74-portable.json',JSON.stringify(report,null,2));
-writeFileSync('outputs/coachwork/jimny-jb74-portable.glb',glb);
+writeFileSync('outputs/coachwork/'+key+'-portable.json',JSON.stringify(report,null,2));
+writeFileSync('outputs/coachwork/'+key+'-portable.glb',glb);

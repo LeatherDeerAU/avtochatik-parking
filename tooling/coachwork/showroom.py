@@ -149,5 +149,5 @@ def studio(key,preview=False):
         scene.render.filepath=str(OUT/(key+'-cycles.png'))
         bpy.ops.render.render(write_still=True)
 
-for car in (['jimny-jb74'] if '--jimny' in sys.argv else ['jimny-jb74','pajero-h58a']):
+for car in (['jimny-jb74'] if '--jimny' in sys.argv else ['pajero-h58a'] if '--pajero' in sys.argv else ['jimny-jb74','pajero-h58a']):
     studio(car,'--preview' in sys.argv)

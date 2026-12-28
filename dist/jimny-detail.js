@@ -99,7 +99,9 @@ export function offroadDetail(scene,car){
     const x=-.319,suit=0x30414d;
     function pad(mesh,c,dx,y,z,rx,ry,rz,tilt=0){
       q.setFromAxisAngle(vec(1,0,0),tilt).premultiply(body.quaternion);
-      add(mesh,c,chassis(x+dx,y,z),rx,ry,rz,q);
+      // The Mini's headliner sits lower. Leave the hands at the steering rim.
+      const headroom=mini && mesh===helmet ? .052 : 0;
+      add(mesh,c,chassis(x+dx,y-headroom,z),rx,ry,rz,q);
     }
     pad(jacket,suit,0,1.005,-.175,.211,.292,.141,-.14);
     pad(jacket,black,0,1.235,-.18,.117,.106,.12);
@@ -135,7 +137,7 @@ export function offroadDetail(scene,car){
     root.scale.copy(car.group.scale);
     for(const mesh of batches)mesh.count=0;
     for(const pair of axles)axle(pair);
-    if(occupied&&!mini)driver();
+    if(occupied)driver();
     for(const mesh of batches){
       mesh.instanceMatrix.needsUpdate=true;
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;

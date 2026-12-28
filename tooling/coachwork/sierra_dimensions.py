@@ -1,4 +1,4 @@
-"""Verify the assembled JB74 panels and tyres, independently of their design cage.
+"""Verify the assembled JB74 or H58A panels and tyres, independently of their design cage.
 
 python sierra_dimensions.py [path/to/model.blend] [--json report.json]
 """
@@ -46,6 +46,41 @@ def gather(*prefixes):
 def check(name, actual, expected, tolerance=.0001):
     if abs(actual - expected) > tolerance:
         raise ValueError(f'{name} = {actual}, expected {expected} ± {tolerance}')
+
+if 'Wheel FL' in wheels:
+    assert set(wheels) == {'Wheel '+k for k in ('FL','FR','RL','RR')}
+    for name,data in wheels.items():
+        key=name[-2:]
+        check(name+' ground', data['ground'], 0, .00001)
+        check(name+' diameter', data['diameter'], .661)
+        check(name+' width', data['width'], .175)
+        check(name+' height', data['hub'][1], .3305)
+        check(name+' lateral', data['hub'][0], .635 if key[1]=='L' else -.635)
+        check(name+' longitudinal', data['hub'][2], 1.145 if key[0]=='F' else -1.135)
+    vehicle=gather()
+    body=np.concatenate([v for k,v in panels.items() if not k.startswith('Spare')])
+    spare=gather('Spare')
+    values={
+        'plate_to_plate':float(np.ptp(body[:,2])),
+        'total_with_cover':float(np.ptp(vehicle[:,2])),
+        'height':float(vehicle[:,1].max()),
+        'clearance':float(gather('Chassis','Articulated')[:,1].min()),
+        'width':float(np.ptp(gather('Formed wheel arch')[:,0])),
+        'mirrors':float(np.ptp(vehicle[:,0])),
+        'spare_axis_x':float((spare[:,0].max()+spare[:,0].min())/2),
+        'track':wheels['Wheel FL']['hub'][0]-wheels['Wheel FR']['hub'][0],
+        'rear_track':wheels['Wheel RL']['hub'][0]-wheels['Wheel RR']['hub'][0],
+        'wheelbase':wheels['Wheel FL']['hub'][2]-wheels['Wheel RL']['hub'][2],
+    }
+    for k,target in dict(plate_to_plate=3.395,total_with_cover=3.504,height=1.635,
+                         clearance=.195,width=1.475,mirrors=1.757,spare_axis_x=-.081,
+                         track=1.27,rear_track=1.27,wheelbase=2.28).items():
+        check(k,values[k],target)
+    print('H58A dimensions OK', values)
+    if args.json:
+        args.json.write_text(json.dumps(dict(unit='m', values=values, wheels=wheels), indent=2)+'\n',
+                             encoding='utf-8')
+    raise SystemExit(0)
 
 assert set(wheels) == {'FL', 'FR', 'RL', 'RR'}
 for key, data in wheels.items():

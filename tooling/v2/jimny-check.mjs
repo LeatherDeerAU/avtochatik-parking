@@ -17,11 +17,12 @@ const {rigWheels}=await import('../../dist/fleet-cars.js');
 // Probe the rear quarter in vehicle coordinates. The UV islands can move
 // between exports. Open paint next to the lid and arch should stay bright,
 // but a white (disabled) AO map must fail the contact check too.
-function checkQuarterShade(scene){
-  const img=PNG.sync.read(readFileSync(new URL('../../dist/assets/surface/jimny-jb74-orm.png',import.meta.url)));
+function checkQuarterShade(scene,mini){
+  const model=mini?'pajero-h58a':'jimny-jb74';
+  const img=PNG.sync.read(readFileSync(new URL('../../dist/assets/surface/'+model+'-orm.png',import.meta.url)));
   const paint=[];
   scene.updateMatrixWorld(true);
-  scene.traverse(o=>{if(o.isMesh&&o.material.name==='Color_F03')paint.push(o)});
+  scene.traverse(o=>{if(o.isMesh&&o.material.name===(mini?'H58A White Pearl':'Color_F03'))paint.push(o)});
   const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0),0,.45);
   function visibility(z,y){
     ray.ray.origin.set(-1,y,z);
@@ -29,6 +30,18 @@ function checkQuarterShade(scene){
     assert(hit?.uv,'Missing panel at '+[z,y]);
     const x=Math.floor(hit.uv.x*img.width),row=Math.floor(hit.uv.y*img.height);
     return img.data[4*(row*img.width+x)];
+  }
+  if(mini){
+    for(const z of [-1.25,-1.12,-.913,-.895,-.86,-.72,-.63]){
+      for(const y of [.86,.875,.92,.959,.99,1.016]){
+        assert(visibility(z,y)>198,'Dark H58A quarter panel at '+[z,y]);
+      }
+    }
+    for(const z of [-1.092,-1.02,-.94]){
+      assert(visibility(z,.92)-visibility(z,.898)>55,'Lost H58A filler lid contact');
+    }
+    assert(visibility(-.414,.898)-visibility(-.414,.936)>70,'Lost H58A handle contact');
+    return;
   }
   for(const z of [-1.435,-1.41,-.90,-.88,-.865]){
     for(const y of [.94,.96,.98,.99]){
@@ -47,7 +60,7 @@ for(const mini of [false,true]){
     const data=readFileSync(new URL('../../dist/assets/'+file,import.meta.url));
     const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
       .parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
-    if(!mini&&tier===0)checkQuarterShade(scene);
+    if(tier===0)checkQuarterShade(scene,mini);
     const group=new T.Group(),parts=[],calipers=[],lights=new Set();
     group.add(scene);
     let tris=0,rest=0;
@@ -67,11 +80,16 @@ for(const mini of [false,true]){
     const wheels=rigWheels(group,scene,parts,calipers);
     const bounds=new T.Box3().setFromObject(group,true),size=bounds.getSize(new T.Vector3());
     assert.deepEqual(wheels.map(w=>w.corner),['FL','FR','RL','RR']);
-    assert(Math.abs(size.z-(mini?3.395:3.625))<.001);
+    // H58A is 3.395 m over the plate faces plus 109 mm for the hard case.
+    if(mini){
+      assert(Math.abs(bounds.max.z-1.6975)<.001);
+      assert(Math.abs(bounds.min.z+1.8065)<.001);
+    }
+    assert(Math.abs(size.z-(mini?3.504:3.625))<.001);
     if(!tier){
       assert(tris<120000&&tris>50000);
       assert(Math.abs(bounds.min.y)<EPS);
-      assert(Math.abs(size.z-(mini?3.395:3.625))<EPS);
+      assert(Math.abs(size.z-(mini?3.504:3.625))<EPS);
       assert(Math.abs(size.y-(mini?1.635:1.73))<.001);
     }
     const p=new T.Vector3(),axis=new T.Vector3();
@@ -93,6 +111,7 @@ for(const mini of [false,true]){
         }
       });
       assert(Math.abs(peak-radius)<.001);
+      if(mini&&!tier)assert(Math.abs(outer-inner-.175)<EPS);
       if(!mini && !tier){
         assert(Math.abs(outer-inner-.195)<EPS);
         assert(Math.abs(outer-(w.front?.795:.8))<EPS);

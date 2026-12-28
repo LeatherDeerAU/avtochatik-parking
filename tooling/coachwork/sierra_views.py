@@ -1,4 +1,4 @@
-"""One locked photographic rig for successive JB74 revisions in Blender 5.3."""
+"""One locked photographic rig for successive 4x4 revisions in Blender 5.3."""
 from pathlib import Path
 import bpy, sys, json, math
 import numpy as np
@@ -147,8 +147,9 @@ if '--save' in sys.argv:
         aim(key)
         cam.hide_set(True)
         cam=original
-    scene.render.filepath='//JB74.png'
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest.parent/'Jimny-Sierra-JB74.blend'),compress=True,relative_remap=False)
+    mini='pajero' in src.name.lower()
+    scene.render.filepath='//H58A.png' if mini else '//JB74.png'
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest.parent/('Pajero-Mini-H58A.blend' if mini else 'Jimny-Sierra-JB74.blend')),compress=True,relative_remap=False)
 for label in views:
     aim(label)
     print(label,flush=True)

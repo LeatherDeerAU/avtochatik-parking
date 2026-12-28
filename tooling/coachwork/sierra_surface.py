@@ -1,4 +1,4 @@
-"""Reproducible neutral, reflective, striped and topology inspections of the assembled Sierra."""
+"""Reproducible neutral, reflective, striped and topology inspections of the assembled vehicle."""
 import sys
 from pathlib import Path
 import bpy

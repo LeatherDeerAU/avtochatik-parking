@@ -24,19 +24,16 @@ async function output(name,data,width,height,color=false){
   writeFileSync(folder+name+'.ktx2',bytes);
   console.log(name,width,height,png.length,bytes.length);
 }
-for(const model of (process.argv.includes('--jimny')?['jimny-jb74']:['pajero-h58a','jimny-jb74'])){
+for(const model of (process.argv.includes('--jimny')?['jimny-jb74']:process.argv.includes('--pajero')?['pajero-h58a']:['pajero-h58a','jimny-jb74'])){
   const data=readFileSync('outputs/coachwork/'+model+'.occlusion');
   const f=new Float32Array(data.buffer,data.byteOffset,data.length/4);
   const n=1024,px=n*n,orm=Buffer.alloc(4*px),coverage=new Uint8Array(px);
-  // The Jimny uses a Cycles bake evaluated inside the triangles. A point
-  // under the filler lid should never shadow the far end of a large quad.
-  let occlusion;
-  if(model==='jimny-jb74'){
-    const raw=readFileSync('outputs/coachwork/'+model+'.ao');
-    if(raw.length!==px*4)throw Error('Incorrect AO atlas size');
-    occlusion=new Float32Array(raw.buffer,raw.byteOffset,px);
-    if(!occlusion.every(Number.isFinite))throw Error('Invalid AO sample');
-  }
+  // The texel bake prevents a shadow under a handle from extending
+  // to the opposite end of the quad.
+  const raw=readFileSync('outputs/coachwork/'+model+'.ao');
+  if(raw.length!==px*4)throw Error('Incorrect AO atlas size');
+  const occlusion=new Float32Array(raw.buffer,raw.byteOffset,px);
+  if(!occlusion.every(Number.isFinite))throw Error('Invalid AO sample');
   for(let i=0;i<px;i++)orm.set([255,237,245,0],4*i);
   for(let i=0;i<f.length;i+=21){
     const u=f[i]*n,v=f[i+1]*n,b=f[i+7]*n,c=f[i+8]*n,d=f[i+14]*n,e=f[i+15]*n;
@@ -49,7 +46,7 @@ for(const model of (process.argv.includes('--jimny')?['jimny-jb74']:['pajero-h58
         const l=1-a-h;if(Math.min(a,h,l)<-1e-6)continue;
         const sample=q=>a*f[i+q]+h*f[i+7+q]+l*f[i+14+q];
         const id=j*n+k;
-        const ao=occlusion?occlusion[id]:sample(2),x=sample(3),y=sample(4),z=sample(5),up=sample(6);
+        const ao=occlusion[id],x=sample(3),y=sample(4),z=sample(5),up=sample(6);
         const arch=cap(1-Math.abs(Math.abs(z)-1.12)/.65)*cap((Math.abs(x)-.35)*3.2);
         const splash=cap((1.06-y)*1.25+.35*arch+.09*Math.sin(z*12+x*9)-.23*Math.max(0,up));
         const grit=(noise(k,j)-.5)*.027;
@@ -67,7 +64,7 @@ for(const model of (process.argv.includes('--jimny')?['jimny-jb74']:['pajero-h58
   }
   await output(model+'-orm',orm,n,n);
 }
-if(process.argv.includes('--jimny'))process.exit(0);
+if(process.argv.includes('--jimny')||process.argv.includes('--pajero'))process.exit(0);
 // Fine orange peel, shared by both vehicles. Direction from the slope of a
 // wrapped height field. Keep the impact small even in grazing reflections.
 const n=256,normal=Buffer.alloc(n*n*4);

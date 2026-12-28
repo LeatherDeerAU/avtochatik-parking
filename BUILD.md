@@ -65,7 +65,33 @@ node tooling/v2/assets.mjs
 
 У Jimny профили кузова и арок задаются в `studio.py`. Модуль `sierra.py` строит облицовку, оптику, обвес, заднюю дверь, колёса и раскладывает детали по коллекциям. Оси GLB направлены влево (+X), вверх (+Y) и вперёд (+Z). В Blender высота отсчитывается по Z. Шины касаются нулевой плоскости. Центры осей расположены на +1,095 и −1,155 м. Радиус колеса 0,345 м, ширина шины 0,195 м. Передняя колея 1,395 м, задняя 1,405 м. Высота кузова 1,720 м, со сложенной антенной 1,730 м. Длина по бамперам 3,480 м, с запаской 3,625 м. Просвет под мостами 0,210 м. В игре трос крепится в точках (0, 0.429, 1.740) и (0, 0.400, −1.740).
 
-У JB74 наружные панели получают нормали от общей поверхности кузова. На стыке задней арки и стойки используется единая сетка. Для AO скрипт `finish_v2.py` запекает видимость в Cycles после сохранения GLB и сцены. Радиус составляет 73 мм, из расчёта исключены колёса, суппорты и подвижная подвеска. Карта 2048 × 2048 фильтруется до 1024 × 1024 и сохраняется в `outputs/coachwork/jimny-jb74.ao`. Файл нужен при запуске `node tooling/v2/paint.mjs --jimny`. Финальные PNG и KTX2 используют каналы R для AO, G для шероховатости, B для металличности и A для маски грязи.
+У H58A профиль задают ряды общей оболочки в `studio.py`. Модуль `mini.py` строит облицовку White Pearl Select, светотехнику, зеркала, бамперы, диски и кожух запаски. Вариант взят из [каталога за май 2009 года](https://toyota.jp/ucar/catalog/brand-MITSUBISHI/car-PAJERO_MINI/200905/10055190/). Для проверки формы использованы [серия снимков одного автомобиля](https://sbimotor.com/en/cars/MITSUBISHI/PAJERO%20MINI/356492138) и [второй экземпляр](https://www.carsensor.net/usedcar/detail/AU7610871094/index.html). [Описание специальной версии](https://car.watch.impress.co.jp/docs/news/167857.html) уточняет цвет бамперов и кожуха.
+
+Колёсная база 2,280 м, оси +1,145 и −1,135 м, обе колеи 1,270 м. Размер шины 175/80 R15 даёт диаметр 0,661 м. Высота 1,635 м, ширина по аркам 1,475 м, просвет под задним редуктором 0,195 м. Для модельного габарита между наружными плоскостями номеров приняты каталожные 3,395 м. Выступ кожуха 109 мм оценён по фото, общая длина модели 3,504 м. В плане крыша реконструирована. Крепления троса, коллизии и подвеска хранятся отдельно от визуального кузова.
+
+Контрольная сборка из корня проекта после установки зависимостей и настройки окружения Blender
+
+```sh
+python3.13 -B tooling/coachwork/pajero.py
+python3.13 -B tooling/coachwork/sierra_dimensions.py outputs/coachwork/pajero-h58a.blend
+python3.13 -B tooling/coachwork/clearance.py pajero-h58a
+python3.13 -B tooling/coachwork/finish_v2.py pajero-h58a
+node tooling/coachwork/pack.mjs pajero-h58a
+node tooling/coachwork/distance.mjs pajero-h58a
+node tooling/coachwork/precision.mjs --apply pajero-h58a
+node tooling/v2/paint.mjs --pajero
+node tooling/v2/jimny-check.mjs
+node tooling/v2/assets.mjs
+python3.13 -B tooling/coachwork/showroom.py --pajero
+python3.13 -B tooling/coachwork/sierra_views.py outputs/coachwork/pajero-h58a-studio.blend outputs/coachwork/H58A/After final --save
+python3.13 -B tooling/coachwork/sierra_surface.py outputs/coachwork/H58A/Pajero-Mini-H58A.blend outputs/coachwork/H58A/Surface --large
+python3.13 -B tooling/coachwork/sierra_export.py pajero-h58a
+node tooling/coachwork/sierra_export.mjs pajero-h58a
+```
+
+Для черновика задай переменную окружения `COACH_PASS=2` только на этапе запуска `pajero.py`. Получится `outputs/coachwork/pajero-h58a-p2.glb`. Перед финальной сборкой верни `COACH_PASS=3`. Для проверки движения в режиме практики запусти `node tooling/v2/ridge-video.mjs outputs/coachwork/mini-road side 286 pajero --dusk`, затем `python3.13 -B tooling/coachwork/clearance.py pajero-h58a outputs/coachwork/mini-road/poses.json`.
+
+У обеих машин наружные панели получают нормали от общей поверхности кузова. На стыке задней арки и стойки используется единая сетка. Для AO скрипт `finish_v2.py` запекает видимость в Cycles после сохранения GLB и сцены. Радиус составляет 73 мм, из расчёта исключены колёса, суппорты и подвижная подвеска. Карта 2048 × 2048 фильтруется до 1024 × 1024 и сохраняется в `outputs/coachwork/<модель>.ao`. Эти файлы нужны при запуске `node tooling/v2/paint.mjs`. Финальные PNG и KTX2 используют каналы R для AO, G для шероховатости, B для металличности и A для маски грязи.
 
 После упаковки материалов запусти `node tooling/v2/jimny-check.mjs`. Скрипт проверяет видимость по UV модели у арки и лючка. Для визуальной проверки дождись окончания смены LOD и сравни крупный план правого заднего крыла при дневном и вечернем освещении. Проверь основной путь KTX2 и запасной режим с параметром `textures=plain`.
 
@@ -248,3 +274,7 @@ node tooling/v2/traffic-lab.mjs traffic
 node tooling/v2/crossing-room.mjs crossing-room
 node tooling/v2/storm.mjs storm
 ```
+
+## Автомобили
+
+[Методика построения и проверки 3D-моделей](MODELING.md)

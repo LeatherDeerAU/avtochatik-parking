@@ -148,7 +148,7 @@ for(const name of process.argv.length>2?process.argv.slice(2):fleet){
         const v=[];
         for(let i=0;i<pos.getCount();i++){
           pos.getElement(i,v);
-          const overhang=v[2]<0&&name==='jimny-jb74'?1.885:limit;
+          const overhang=v[2]<0?(name==='jimny-jb74'?1.885:1.8065):limit;
           if(Math.abs(v[2])>overhang-.00009||v[1]>(name==='jimny-jb74'?1.7199:1.6349)){
             locks??=new Uint8Array(pos.getCount());locks[i]=1;
           }
