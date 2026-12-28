@@ -64,6 +64,7 @@ for(const mini of [false,true]){
     const group=new T.Group(),parts=[],calipers=[],lights=new Set();
     group.add(scene);
     let tris=0,rest=0;
+    const pearl=new Set();
     scene.traverse(o=>{
       if(o.userData.wheel)parts.push(o);
       if(o.userData.suspension)rest++;
@@ -71,10 +72,18 @@ for(const mini of [false,true]){
       if(o.isMesh){
         tris+=o.geometry.index.count/3;
         if(o.material.userData.lightRole)lights.add(o.material.userData.lightRole);
+        if(mini&&!tier&&['H58A White Pearl','H58A pearl cladding'].includes(o.material.name)){
+          const m=o.material;
+          assert(m.isMeshPhysicalMaterial && m.metalness>=.08 && m.metalness<=.15,m.name);
+          assert.equal(m.clearcoat,1);
+          assert(m.clearcoatRoughness>=.04 && m.clearcoatRoughness<=.06,m.name);
+          pearl.add(m.name);
+        }
         if(['Color_F03','H58A White Pearl','H58A pearl cladding','Grained polymer','Obsidian roof'].includes(o.material.name))
           assert(o.geometry.attributes.uv);
       }
     });
+    if(mini&&!tier)assert.equal(pearl.size,2);
     assert.equal(rest,1);assert.equal(calipers.length,4);
     assert.deepEqual(lights,new Set(['headlight','brake']));
     const wheels=rigWheels(group,scene,parts,calipers);

@@ -49,6 +49,13 @@ def check(name, actual, expected, tolerance=.0001):
 
 if 'Wheel FL' in wheels:
     assert set(wheels) == {'Wheel '+k for k in ('FL','FR','RL','RR')}
+    # At the back of the quarter window, the outer shoulder narrows to
+    # ±0.669 m. A door card crossing that skin drew a black wedge above
+    # the filler lid even with both occlusion and shadows disabled.
+    interior=gather('Cabin')
+    belt=interior[(interior[:,2]<-1.0)&(interior[:,1]>1.0)&(interior[:,1]<1.055)]
+    if not len(belt) or np.max(np.abs(belt[:,0]))>.664:
+        raise ValueError('H58A quarter trim must clear the outer shoulder by at least 5 mm')
     for name,data in wheels.items():
         key=name[-2:]
         check(name+' ground', data['ground'], 0, .00001)

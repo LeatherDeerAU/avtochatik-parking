@@ -110,7 +110,6 @@ function trailPaint(car,materials){
     if(!mesh.isMesh||!['Color_F03','H58A White Pearl','H58A pearl cladding'].includes(mesh.material.name))return;
     const clean=cleanFinishes.get(mesh.material)||mesh.material,dirty=clean.clone();
     cleanFinishes.set(dirty,clean);
-    if(clean.name!=='Color_F03'){dirty.roughness=.38;dirty.clearcoat=.56;}
     dirty.onBeforeCompile=shader=>{
       shader.uniforms.coat=coat;
       shader.uniforms.dirt={value:materials.clay};

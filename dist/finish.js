@@ -43,9 +43,50 @@ function texture(name,source){
   return maps.get(name);
 }
 export const soilTexture=()=>texture('brown-mud','forest/brown_mud_02_Diffuse.jpg');
+// Both the game and __review load the original GLB. Keep its lighting roles,
+// UVs, opacity modes and material sharing when a loader omits clearcoat.
+function finishMini(root){
+  const finishes=new Map();
+  function finish(source){
+    if(finishes.has(source))return finishes.get(source);
+    const name=source.name;
+    const pearl=name==='H58A White Pearl',cladding=name==='H58A pearl cladding';
+    const pane=name==='Solar glass'||name==='Privacy glass';
+    const lens=name==='Optical polycarbonate'||name==='Ruby cover';
+    if(!(pearl||cladding||pane||lens))return source;
+    let m=source;
+    if(!m.isMeshPhysicalMaterial){
+      m=new T.MeshPhysicalMaterial();
+      T.MeshStandardMaterial.prototype.copy.call(m,source);
+      m.defines={STANDARD:'',PHYSICAL:''};
+    }
+    if(pearl||cladding){
+      m.metalness=pearl?.125:.105;
+      m.roughness=pearl?.235:.258;
+      m.clearcoat=1;
+      m.clearcoatRoughness=.05;
+    }else{
+      // Dielectric Fresnel from the environment, with a single outward face.
+      m.ior=pane?1.52:1.586;
+      m.metalness=0;
+      m.roughness=pane?.05:.036;
+      m.clearcoat=pane?.46:.7;
+      m.clearcoatRoughness=.042;
+      m.envMapIntensity=pane?1.32:1.06;
+      m.depthWrite=false;
+    }
+    finishes.set(source,m);
+    return m;
+  }
+  root.traverse(o=>{
+    if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(finish):finish(o.material);
+  });
+}
+
 export async function finishMaps(car){
   const name=car.assetName;
   if(name!=='pajero-h58a'&&name!=='jimny-jb74')return;
+  if(name==='pajero-h58a')finishMini(car.modelParts[0]);
   const [orm,normal]=await Promise.all([texture(name+'-orm'),texture('paint-normal')]);
   car.modelParts[0].traverse(mesh=>{
     if(!mesh.isMesh||!['H58A White Pearl','H58A pearl cladding','Color_F03','Grained polymer','Obsidian roof'].includes(mesh.material.name))return;
@@ -56,7 +97,7 @@ export async function finishMaps(car){
     m.normalMap=normal;
     m.normalScale.setScalar(m.name==='Grained polymer'?.095:.043);
     if(m.name==='Grained polymer')m.roughness=name==='jimny-jb74'?.72:.66;
-    else if(m.name!=='Obsidian roof')m.metalness=m.name==='H58A pearl cladding'?.27:name==='pajero-h58a'?.46:.19;
+    else if(m.name==='Color_F03')m.metalness=.19;
     m.needsUpdate=true;
   });
 }

@@ -419,9 +419,10 @@ function prepareCoast(){
 // Keep each model's authored maps and normals. Add a separate clear
 // varnish lobe to the painted panels only, never tyres or interior plastics.
 function finishPaint(car) {
+  // H58A paint, glazing and lenses share the same finishMaps path as the review studio.
   const finishes=new Map();
   function finish(source) {
-    if(!/^(New_Material|Color_F03|midsize_body|Golf white paint|Cayman red paint|UNI-V dark grey paint|H58A White Pearl)$/.test(source.name))return source;
+    if(!/^(New_Material|Color_F03|midsize_body|Golf white paint|Cayman red paint|UNI-V dark grey paint)$/.test(source.name))return source;
     if(!finishes.has(source)){
       const coat=new THREE.MeshPhysicalMaterial();
       THREE.MeshStandardMaterial.prototype.copy.call(coat,source);

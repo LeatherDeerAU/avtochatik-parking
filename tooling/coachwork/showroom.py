@@ -11,7 +11,7 @@ from mathutils import Vector
 OUT=Path('outputs/coachwork').resolve()
 MAPS=Path('dist/assets/surface').resolve()
 PAINT={'Color_F03':(.235,.19),'Grained polymer':(.66,.035),'Obsidian roof':(.23,.38),
-       'H58A White Pearl':(.29,.46),'H58A pearl cladding':(.33,.27)}
+       'H58A White Pearl':(.235,.125),'H58A pearl cladding':(.258,.105)}
 
 def load_map(name):
     image=bpy.data.images.load(str(MAPS/(name+'.png')))
