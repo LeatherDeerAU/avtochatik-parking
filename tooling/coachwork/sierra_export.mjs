@@ -15,7 +15,19 @@ const ext=doc.createExtension(KHRTextureTransform);
 const materials=['Color_F03','Obsidian roof','Grained polymer'];
 for(const p of root.listMeshes().flatMap(m=>m.listPrimitives())){
  if(!materials.includes(p.getMaterial().getName())){p.setAttribute('TANGENT',null);p.setAttribute('TEXCOORD_0',null);continue}
- assert(p.getAttribute('TANGENT'));
+ const tangents=p.getAttribute('TANGENT'), normals=p.getAttribute('NORMAL');
+ assert(tangents && normals);
+ // At a folded UV seam MikkTSpace can return a zero tangent. Keep the
+ // original winding and build a unit tangent perpendicular to the normal.
+ const t=[],n=[];
+ for(let i=0;i<tangents.getCount();i++){
+   tangents.getElement(i,t);
+   if(Math.hypot(t[0],t[1],t[2])>1e-8)continue;
+   const [x,y,z]=normals.getElement(i,n);
+   const v=Math.abs(z)<.9?[-y,x,0]:[z,0,-x],r=Math.hypot(...v);
+   assert(r>0);
+   tangents.setElement(i,[v[0]/r,v[1]/r,v[2]/r,t[3]<0?-1:1]);
+ }
 }
 for(const a of root.listAccessors())if(a.listParents().length===1)a.dispose();
 for(const m of root.listMaterials()){

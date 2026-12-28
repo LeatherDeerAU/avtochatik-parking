@@ -141,14 +141,14 @@ for(const name of process.argv.length>2?process.argv.slice(2):fleet){
       // Preserve tiny disconnected light inserts in the last tier as well.
       // Keep the spare tyre and fairlead/plate extremities in the far mesh.
       // These small components define the overall length on the two 4x4s.
-      const limit=name==='jimny-jb74'?1.775:name==='pajero-h58a'?1.6975:0;
+      const limit=name==='jimny-jb74'?1.740:name==='pajero-h58a'?1.6975:0;
       const pos=p.getAttribute('POSITION');
       let locks=null;
       if(limit&&n.getName()==='Body'){
         const v=[];
         for(let i=0;i<pos.getCount();i++){
           pos.getElement(i,v);
-          const overhang=v[2]<0&&name==='jimny-jb74'?1.875:limit;
+          const overhang=v[2]<0&&name==='jimny-jb74'?1.885:limit;
           if(Math.abs(v[2])>overhang-.00009||v[1]>(name==='jimny-jb74'?1.7199:1.6349)){
             locks??=new Uint8Array(pos.getCount());locks[i]=1;
           }

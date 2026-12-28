@@ -23,7 +23,7 @@ for o in meshes:
     points.extend(o.matrix_world@v.co for v in o.data.vertices)
     for ids,mat in triangles(o):
         # Include every stationary body part in the vertical wheel envelope.
-        if min(points[index+i].z for i in ids)>.93:continue
+        if min(points[index+i].z for i in ids)>.99:continue
         faces.append(tuple(index+i for i in ids))
         labels.append(o.name+'/'+mat)
 body=BVHTree.FromPolygons(points,faces,all_triangles=True)

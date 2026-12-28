@@ -40,31 +40,36 @@ for(const mini of [false,true]){
     const wheels=rigWheels(group,scene,parts,calipers);
     const bounds=new T.Box3().setFromObject(group,true),size=bounds.getSize(new T.Vector3());
     assert.deepEqual(wheels.map(w=>w.corner),['FL','FR','RL','RR']);
-    assert(Math.abs(size.z-(mini?3.395:3.65))<.001);
+    assert(Math.abs(size.z-(mini?3.395:3.625))<.001);
     if(!tier){
       assert(tris<120000&&tris>50000);
       assert(Math.abs(bounds.min.y)<EPS);
-      assert(Math.abs(size.z-(mini?3.395:3.65))<EPS);
+      assert(Math.abs(size.z-(mini?3.395:3.625))<EPS);
       assert(Math.abs(size.y-(mini?1.635:1.72))<.001);
     }
     const p=new T.Vector3(),axis=new T.Vector3();
     for(const w of wheels){
       const s=w.pivot.position.x>0?1:-1;
       const z=mini?(w.front?1.145:-1.135):(w.front?1.209101:-1.040899);
-      const x=s*(mini?.635:.700);
+      const x=s*(mini?.635:.706);
       const c=calipers.find(o=>o.userData.caliperFor===w.corner);
       assert.equal(c.parent,w.pivot);
       assert(w.pivot.position.distanceTo(new T.Vector3(x,radius,z))<1e-6);
       assert.equal(w.radius,radius);
-      let peak=0;
+      let peak=0,inner=Infinity,outer=-Infinity;
       w.spin.traverse(o=>{
         if(!o.isMesh||o.material.name!=='Tyre')return;
         for(let i=0;i<o.geometry.attributes.position.count;i++){
           p.fromBufferAttribute(o.geometry.attributes.position,i).applyMatrix4(o.matrixWorld);
           peak=Math.max(peak,Math.hypot(p.y-radius,p.z-z));
+          inner=Math.min(inner,s*p.x);outer=Math.max(outer,s*p.x);
         }
       });
       assert(Math.abs(peak-radius)<.001);
+      if(!mini && !tier){
+        assert(Math.abs(outer-inner-.228)<EPS);
+        assert(Math.abs(outer-.820)<EPS);
+      }
       const q=c.quaternion.clone();
       for(const steer of [-.47,0,.47]){
         w.pivot.rotation.y=w.front?steer:0;w.spin.rotation.x+=1.063;

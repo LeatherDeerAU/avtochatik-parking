@@ -7,7 +7,7 @@ const {floor,sin,cos,hypot,abs,min,max}=Math;
 // Body-space attachment points in metres. The projected anchors used in
 // physics and the fully articulated render sockets share these measurements.
 const h58a=[[ -.015,.335,-1.59],[0,.373,1.683]];
-const jb74=[[0,.431,-1.775],[0,.429,1.775]];
+const jb74=[[0,.400,-1.740],[0,.429,1.740]];
 export const socket=(model,side)=>(model===7?h58a:jb74)[+(side>0)];
 const fixedAlignment=.48;
 export function fairlead(s,side){

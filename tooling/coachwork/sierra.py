@@ -27,9 +27,11 @@ def organise():
         if obj.get('wheel') or obj.get('caliperFor'):index=8
         bins[index].objects.link(obj)
         bpy.context.scene.collection.objects.unlink(obj)
-    bpy.context.scene['bodyLength']=3.55
-    bpy.context.scene['spareLength']=3.65
-    bpy.context.scene['treadWidth']=1.4
+    bpy.context.scene['bodyLength']=3.48
+    bpy.context.scene['spareLength']=3.625
+    bpy.context.scene['treadWidth']=1.412
+    bpy.context.scene['tyreWidth']=.228
+    bpy.context.scene['sillLift']=.035
     bpy.context.scene['wheelbase']=2.25
 
 def alloy(mesh,point,lathe,rubber):
@@ -62,8 +64,8 @@ def alloy(mesh,point,lathe,rubber):
         a=tau*i/40
         mesh.surface(rubber,[[point(r,a+shift+u*w,d) for u,d in
                     [(-1,x-.006),(-.79,x),(.81,x),(1,x-.006)]]
-                    for r,shift,w,x in [(.291,.025,.018,.099),(.311,.008,.038,.098),(.329,-.006,.042,.09)]])
-    lathe(rubber,[(.223,.094),(.228,.099),(.231,.099)],40)
+                    for r,shift,w,x in [(.291,.025,.018,.1138),(.311,.008,.038,.1127),(.329,-.006,.042,.103)]])
+    lathe(rubber,[(.223,.107),(.228,.1128),(.231,.1128)],40)
 
 def grille_mesh(path,form):
     # Crossed diamond lattice sits behind the rolled edges of each slot.
@@ -82,19 +84,19 @@ def nose():
     w=.72
     def form(x,y,t):
         u=abs(x)/w
-        return x,y,b.F+t-.038*u*u-.017*u**14-.005*((y-.818)/.186)**2
-    border=rounded_loop(-w,w,.635,1.001,.053,.043,20,6)
-    inset=rounded_loop(-.704,.704,.659,.986,.056,.046,20,6)
+        return x,y,b.F+t-.021*u*u-.012*u**14-.002*((y-.796)/.167)**2
+    border=rounded_loop(-w,w,.627,.966,.05,.043,20,6)
+    inset=rounded_loop(-.704,.704,.646,.953,.051,.041,20,6)
     b.fixed.surface(b.enamel,[[form(x,y,d) for x,y in ring] for ring,d in
                  [(inset,-.01),(inset,.002),(border,.001),(reduced(border,1.01),-.014)]],True)
     b.fixed.surface(b.enamel,[[form(x,y,-.012) for x,y in reduced(border,1.01)],
-        [(copysign(b.W-.007,x) if abs(x)>.65 else x,y,1.527+.168*(1.005-y)) for x,y in border]],True)
-    b.fixed.surface(b.void,[[(x,y,b.F-.117) for x in (-.681,.681)] for y in (.63,1.002)])
-    b.fixed.surface(b.seal,[[form(x,h,-.003) for x in seq(-.684,.684,28)] for h in (.998,1.008)])
+        [(copysign(b.W-.007,x) if abs(x)>.65 else x,y,1.509+.148*(.969-y)) for x,y in border]],True)
+    b.fixed.surface(b.void,[[(x,y,b.F-.117) for x in (-.681,.681)] for y in (.622,.968)])
+    b.fixed.surface(b.seal,[[form(x,h,-.003) for x in seq(-.684,.684,28)] for h in (.965,.973)])
     for s in SIDES:
         # Filleted lamp returns bridge the constant-u edge of the wings.
         rows=[]
-        for y in seq(.641,1.001,12):
+        for y in seq(.633,.966,12):
             p=b.at(7.65*s,b.vr(y))
             edge=form(s*w,y,-.006)
             rows.append([p,(s*(b.W-.010),y,p[2]+.016),
@@ -103,25 +105,25 @@ def nose():
     group('Nose · painted lamp surround')
     def insert(x,y,t):return form(x,y,t+.004)
     b.fixed.surface(b.seal,[[insert(x,y,d) for x,y in reduced(inset,k)] for d,k in [(-.02,1.014),(0,1.006),(0,.984)]],True)
-    slots=[rect(i*.131,.825,.093,.239,.026,4) for i in (-2,-1,0,1,2)]
-    eyes=[oval(s*.457,.822,.127,.127,48) for s in SIDES]
-    turns=[oval(s*.631,.824,.046,.046,28) for s in SIDES]
+    slots=[rect(i*.128,.801,.091,.236,.026,4) for i in (-2,-1,0,1,2)]
+    eyes=[oval(s*.448,.801,.138,.138,48) for s in SIDES]
+    turns=[oval(s*.636,.802,.046,.046,28) for s in SIDES]
     b.perforate(b.bumper,inset,slots+eyes+turns,insert,.04)
     for slot in slots:
         grille_mesh(slot,insert)
         b.fixed.mould(b.grille,[insert(x,y,.002) for x,y in slot],.0032,5,True)
-    pressing(b.fixed,b.seal,rect(0,.825,.112,.129,.025,3),lambda x,y,d:insert(x,y,d+.004),.027)
-    b.crest(lambda x,y,t:insert(x,y+.825,t+.02),1.08)
+    pressing(b.fixed,b.seal,rect(0,.801,.112,.129,.025,3),lambda x,y,d:insert(x,y,d+.004),.027)
+    b.crest(lambda x,y,t:insert(x,y+.801,t+.02),1.08)
     group('Grille · five recessed diamond vents')
     for s in SIDES:
-        b.beam(insert,s*.457,.822,.126,detail=True)
-        b.beam(insert,s*.631,.824,.046,True)
+        b.beam(insert,s*.448,.801,.137,detail=True)
+        b.beam(insert,s*.636,.802,.046,True)
         # Amber fresnel lens and polished bezel.
-        centre=insert(s*.631,.824,.002)
+        centre=insert(s*.636,.802,.002)
         b.fixed.spin(b.amber,centre,(0,0,1),[(.039,.002),(.034,.009),(.017,.014),(0,.015)],24)
         for j in (-2,-1,0,1,2):
-            x=s*.631+j*.009
-            b.fixed.bar(b.amber,insert(x,.801,.011),insert(x,.847,.011),.0014,5)
+            x=s*.636+j*.009
+            b.fixed.bar(b.amber,insert(x,.779,.011),insert(x,.825,.011),.0014,5)
         group('Lamp · projector and indicator '+('L' if s>0 else 'R'))
 
 def lamp(s,path,form):
@@ -141,17 +143,25 @@ def lamp(s,path,form):
 def valance(front):
     d=1 if front else -1
     w=.785
-    bot=.36 if front else .374
+    bot=.374 if front else .367
+    top=.639 if front else .657
     def form(x,y,t):
         v=abs(x)/w
         depth=.044*v*v+.017*v**8 if front else .045*v*v+.04*v**10
-        return x,y,d*(1.742+t-depth-.017*((.653-y)/.29)**3)
-    outer=rounded_loop(-w,w,bot,.657,.071,.051,22,6,5)
+        return x,y,d*(1.707+t-depth-.013*((top-y)/.29)**3)
+    outer=rounded_loop(-w,w,bot,top,.071,.051,22,6,5)
+    if not front:
+        # Relieve the bumper top under the spare. The front and the return
+        # share this contour so the raised rubber clears the entire recess.
+        def notch(x,y):
+            r=min(1.,abs(x-b.tail[0])/.265)
+            return x,y-.077*(1-r*r)**2*max(0,(y-.60)/.057)
+        outer=[notch(x,y) for x,y in outer]
     def wrap(p,f):
         x,y=p
         a=form(x,y,0)
-        stop=(1.649-.116*(y-bot)) if front else -1.486
-        return (x*(1+.029*sin(pi*f)),y+(.657-y)*.036*f,blend(a,(x,y,stop),f)[2])
+        stop=(1.629-.116*(y-bot)) if front else -1.472
+        return (x*(1+.029*sin(pi*f)),y+(top-y)*.036*f,blend(a,(x,y,stop),f)[2])
     b.fixed.surface(b.bumper,[[wrap(p,t) for p in outer] for t in (0,.09,.28,.61,1)],True)
     if front:
         intake=[(x*(1+(y-.53)*1.59),y) for x,y in rect(0,.531,.855,.181,.024,3)]
@@ -164,7 +174,7 @@ def valance(front):
             b.fixed.surface(b.bumper,[[form(x,y,t) for x,y in reduced(holes[(s+1)//2],k)] for k,t in
                        [(1.175,0),(1.105,.007),(1,.008),(.96,-.008)]],True)
         pressing(b.fixed,b.grille,rect(0,.543,.343,.12,.012,3),
-                 lambda u,v,t:(u,v,1.751+t),.132,.006)
+                 lambda u,v,t:(u,v,1.716+t),.132,.006)
         for side in SIDES:
             b.fixed.surface(b.bumper,[[form(side*x,y,t) for x in [.446,.598,.712]]
                   for y,t in [(.386,.001),(.352,-.01),(.335,-.049),(.344,-.086)]])
@@ -173,7 +183,7 @@ def valance(front):
         for s in SIDES:
             b.fixed.surface(b.bumper,[[(s*x,y,z+off) for x,off in
                 [(.708,-.027),(.744,.003),(.791,.006),(.806,-.001),(.814,-.013),(.81,-.042),(.788,-.071)]]
-                for y,z in [(.366,1.716),(.38,1.72),(.456,1.705),(.535,1.69),(.588,1.68),(.633,1.661),(.65,1.639)]])
+                for y,z in [(.391,1.702),(.403,1.706),(.47,1.686),(.541,1.663),(.585,1.653),(.621,1.634),(.636,1.623)]])
         group('Bumper · front with trapezoidal intake')
         for s in SIDES:b.beam(form,s*.608,.521,.079)
         group('Lamp · recessed fog pair')
@@ -198,7 +208,11 @@ def valance(front):
         group('Skid · folded aluminium guard')
     else:
         tails=[rect(s*.487,.523,.344,.123,.023,4) for s in SIDES]
-        b.perforate(b.bumper,outer,tails,form)
+        # The rear plate sits in a genuine opening with a deep plastic return.
+        pocket=rect(0,.508,.405,.136,.021,3)
+        b.perforate(b.bumper,outer,[*tails,pocket],form,.036)
+        b.fixed.surface(b.seal,[[form(x,y,t) for x,y in reduced(pocket,k)] for k,t in
+                       [(.927,-.019),(.908,-.030),(.78,-.032),(0,-.032)]],True)
         b.fixed.surface(b.grille,[[form(x,y,t) for x in seq(-.618,.618,26)]
                              for y,t in [(.432,.001),(.404,.007),(.383,-.003)]])
         group('Bumper · wraparound rear step')
@@ -207,19 +221,22 @@ def valance(front):
             group('Lamp · triple rear cluster '+('L' if s>0 else 'R'))
     # The two moulded bumper guards follow the tow socket datum.
     for sign in SIDES:
-        path=rect(sign*.246,.416,.145,.044,.014,3)
-        pressing(b.fixed,b.bumper,path,lambda x,y,t:(x,y,d*(1.775+t)),.076,.007)
-    # The outer lips of the tow sockets establish the ±1775 mm datums.
-    y=.429 if front else .431
-    def fair(u,v,t):return u,v,d*(1.775+t)
+        path=rect(sign*.246,.414 if front else .404,.145,.044,.014,3)
+        pressing(b.fixed,b.bumper,path,lambda x,y,t:(x,y,d*(1.740+t)),.076,.007)
+    # The outer lips of the tow sockets establish the ±1740 mm datums.
+    y=.429 if front else .400
+    def fair(u,v,t):return u,v,d*(1.740+t)
     b.perforate(b.steel,rect(0,y,.178,.044,.018,3),[rect(0,y,.124,.021,.01,3)],fair,.014)
     b.fixed.surface(b.steel,[[fair(x,v,t) for x,v in rect(0,y,.178,.044,.018,3)] for t in (0,-.054)],True)
     pressing(b.fixed,b.void,rect(0,y,.124,.021,.01,2),lambda u,v,t:fair(u,v,t-.004),.02)
-    for mat,width,h,z in [(b.seal,.362,.126,1.761),(b.satin,.345,.111,1.765)]:
-        pressing(b.fixed,mat,rect(0,.549,width,h,.008,3),lambda u,v,t:(u,v,d*(z+t)),.032,.003)
-    for x in [-.151,.151]:
-        b.fixed.spin(b.steel,(x,.551,d*1.766),(0,0,d),[(.005,-.004),(.005,.002)],8,True)
-    b.word('JIMNY',(0,.55,d*1.767),.228,b.void,not front)
+    py=.544 if front else .508
+    pz=1.729 if front else 1.691
+    plate=bpy.data.materials.get('Reflective plate') or b.finish('Reflective plate','e2e7e6',.3,.16)
+    for mat,width,h,z in [(b.seal,.359,.116,pz-.004),(plate,.345,.105,pz)]:
+        pressing(b.fixed,mat,rect(0,py,width,h,.008,3),lambda u,v,t:(u,v,d*(z+t)),.019,.003)
+    for x in [-.152,.152]:
+        b.fixed.spin(b.steel,(x,py,d*(pz+.001)),(0,0,d),[(.005,-.004),(.005,.002)],8,True)
+    b.word('JIMNY',(0,py+.005,d*(pz+.005)),.231,b.void,not front)
     group('Plate and winch · '+('front' if front else 'rear'))
 
 
@@ -234,7 +251,7 @@ def scuttle():
         b.fixed.surface(b.grille,[[grille(u+a,v,h) for v in (15.969,16.33)]
                              for a,h in [(-.042,0),(-.012,.003),(.019,.003),(.042,0)]])
     for x in (-.406,.406):
-        b.fixed.spin(b.seal,(x,1.093,.762),(0,1,0),[(.019,-.034),(.018,.004),(.012,.009)],12,True)
+        b.fixed.spin(b.seal,(x,b.belt+.005,.848),(0,1,0),[(.019,-.034),(.018,.004),(.012,.009)],12,True)
     group('Scuttle vents and wiper bearings')
 
 def gate():
@@ -253,10 +270,10 @@ def gate():
     # The door skin ends below the window. Support the full-width spare
     # at the hub, with a circular flange and gussets on the tailgate.
     x,y,z=b.tail
-    b.fixed.spin(b.steel,(x,y,b.B),(0,0,-1),[(.169,-.022),(.167,.024),(.085,.062),(.083,.116)],24,True)
+    b.fixed.spin(b.steel,(x,y,b.B),(0,0,-1),[(.151,-.022),(.149,.024),(.085,.062),(.083,.122)],24,True)
     group('Gate · right hinges, latch and carrier')
     b.rolling(0,0,1,True)
-    group('Spare · 195 80 R15')
+    group('Spare · 690 × 228 mm')
 
 def assemble():
     group('Glass · recessed panes and continuous frit')

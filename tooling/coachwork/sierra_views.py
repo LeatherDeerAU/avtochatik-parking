@@ -35,6 +35,7 @@ scene.view_settings.view_transform='AgX'
 scene.view_settings.look='AgX - Medium High Contrast'
 # A continuous 32-bit latitude/longitude light probe. Soft overhead panels,
 # long window reflections, a dark horizon and a cool lower hemisphere.
+backdrop=(.64,.701,.788,1)
 def environment():
     W,H=1024,512
     a,b=np.meshgrid(np.linspace(-math.pi,math.pi,W,endpoint=False),np.linspace(-math.pi/2,math.pi/2,H))
@@ -60,8 +61,8 @@ def environment():
     rays=tree.nodes.new('ShaderNodeLightPath')
     mix=tree.nodes.new('ShaderNodeMixShader')
     wall=tree.nodes.new('ShaderNodeBackground')
-    wall.inputs[0].default_value=(.82,.88,.96,1)
-    wall.inputs[1].default_value=1.16
+    wall.inputs[0].default_value=backdrop
+    wall.inputs[1].default_value=1.0
     tree.links.new(rays.outputs['Is Camera Ray'],mix.inputs[0])
     tree.links.new(light.outputs[0],mix.inputs[1])
     tree.links.new(wall.outputs[0],mix.inputs[2])
@@ -88,11 +89,45 @@ for title,location,width,height,power,color in [
 floor=stage.objects['Ground']
 floor.location.z=-.00015
 floor.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.31,.345,.391,1)
+# A seamless studio sweep for the low camera. Only distant camera rays
+# see the backdrop. Contact light and reflected rays still see real porcelain.
+def sweep(tree):
+    geometry=tree.nodes.new('ShaderNodeNewGeometry')
+    length=tree.nodes.new('ShaderNodeVectorMath')
+    length.operation='LENGTH'
+    fade=tree.nodes.new('ShaderNodeMapRange')
+    fade.interpolation_type='SMOOTHERSTEP'
+    fade.inputs['From Min'].default_value=2.2
+    fade.inputs['From Max'].default_value=9.0
+    camera=tree.nodes.new('ShaderNodeLightPath')
+    factor=tree.nodes.new('ShaderNodeMath')
+    factor.operation='MULTIPLY'
+    mix=tree.nodes.new('ShaderNodeMixShader')
+    wall=tree.nodes.new('ShaderNodeEmission')
+    wall.inputs[0].default_value=backdrop
+    link=tree.links.new
+    link(geometry.outputs['Position'],length.inputs[0])
+    link(length.outputs['Value'],fade.inputs[0])
+    link(fade.outputs[0],factor.inputs[0])
+    link(camera.outputs['Is Camera Ray'],factor.inputs[1])
+    link(factor.outputs[0],mix.inputs[0])
+    link(tree.nodes['Principled BSDF'].outputs[0],mix.inputs[1])
+    link(wall.outputs[0],mix.inputs[2])
+    link(mix.outputs[0],tree.nodes['Material Output'].inputs[0])
+    for n,x,y in [(geometry,-1220,570),(length,-1010,570),(fade,-804,610),(camera,-790,290),
+                  (factor,-535,555),(wall,-197,-693),(mix,100,475),(tree.nodes['Material Output'],342,475)]:
+        n.location=(x,y)
+sweep(floor.data.materials[0].node_tree)
 # Horizontal elevations are true orthographic views. No per-model framing.
-views={'quarter':((5.95,-6.32,2.94),(0,-.055,.79),65),
+views={'quarter':((6.26,-7.58,1.10),(0,-.04,.841),80),
        'side':((8,0,.865),(0,0,.865),4.27),
        'front':((0,-8,.86),(0,0,.86),3.19),
        'back':((0,8,.86),(0,0,.86),3.19)}
+if '--previous-camera' in sys.argv:
+    if '--save' in sys.argv:
+        raise ValueError('Use --save with the full set of views only')
+    views={'quarter':((5.95,-6.32,2.94),(0,-.055,.79),65)}
+
 def aim(name):
     loc,target,k=views[name]
     cam.location=loc
