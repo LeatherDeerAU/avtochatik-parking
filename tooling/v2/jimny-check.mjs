@@ -15,7 +15,7 @@ const {MeshoptDecoder}=await import('../../dist/assets/meshopt_decoder.module.js
 const {rigWheels}=await import('../../dist/fleet-cars.js');
 const EPS=.0001;
 for(const mini of [false,true]){
-  const name=mini?'pajero-h58a':'jimny-jb74',radius=mini?.3305:.354;
+  const name=mini?'pajero-h58a':'jimny-jb74',radius=mini?.3305:.345;
   for(const [tier,dir] of ['models','lod','rain','lod'].entries()){
     const file=dir+'/'+name+(dir==='lod'?'-l'+tier:'')+'.glb';
     const data=readFileSync(new URL('../../dist/assets/'+file,import.meta.url));
@@ -39,19 +39,19 @@ for(const mini of [false,true]){
     assert.deepEqual(lights,new Set(['headlight','brake']));
     const wheels=rigWheels(group,scene,parts,calipers);
     const bounds=new T.Box3().setFromObject(group,true),size=bounds.getSize(new T.Vector3());
-    assert.deepEqual(wheels.map(w=>w.corner),mini?['FL','FR','RL','RR']:['Roll_FN','Roll_FP','Roll_RN','Roll_RP']);
-    assert(Math.abs(size.z-(mini?3.395:3.55))<.001);
+    assert.deepEqual(wheels.map(w=>w.corner),['FL','FR','RL','RR']);
+    assert(Math.abs(size.z-(mini?3.395:3.65))<.001);
     if(!tier){
       assert(tris<120000&&tris>50000);
       assert(Math.abs(bounds.min.y)<EPS);
-      assert(Math.abs(size.z-(mini?3.395:3.55))<EPS);
-      assert(Math.abs(size.y-(mini?1.635:1.73))<.001);
+      assert(Math.abs(size.z-(mini?3.395:3.65))<EPS);
+      assert(Math.abs(size.y-(mini?1.635:1.72))<.001);
     }
     const p=new T.Vector3(),axis=new T.Vector3();
     for(const w of wheels){
       const s=w.pivot.position.x>0?1:-1;
       const z=mini?(w.front?1.145:-1.135):(w.front?1.209101:-1.040899);
-      const x=s*(mini?.635:w.front?.698:.704);
+      const x=s*(mini?.635:.700);
       const c=calipers.find(o=>o.userData.caliperFor===w.corner);
       assert.equal(c.parent,w.pivot);
       assert(w.pivot.position.distanceTo(new T.Vector3(x,radius,z))<1e-6);

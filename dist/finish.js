@@ -55,8 +55,8 @@ export async function finishMaps(car){
     m.aoMapIntensity=.66;
     m.normalMap=normal;
     m.normalScale.setScalar(m.name==='Grained polymer'?.095:.043);
-    if(m.name==='Grained polymer')m.roughness=.66;
-    else if(m.name!=='Obsidian roof')m.metalness=m.name==='H58A pearl cladding'?.27:name==='pajero-h58a'?.46:.28;
+    if(m.name==='Grained polymer')m.roughness=name==='jimny-jb74'?.72:.66;
+    else if(m.name!=='Obsidian roof')m.metalness=m.name==='H58A pearl cladding'?.27:name==='pajero-h58a'?.46:.19;
     m.needsUpdate=true;
   });
 }

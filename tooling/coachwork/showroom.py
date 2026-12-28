@@ -10,7 +10,7 @@ from mathutils import Vector
 
 OUT=Path('outputs/coachwork').resolve()
 MAPS=Path('dist/assets/surface').resolve()
-PAINT={'Color_F03':(.29,.28),'Grained polymer':(.66,.035),'Obsidian roof':(.23,.38),
+PAINT={'Color_F03':(.235,.19),'Grained polymer':(.66,.035),'Obsidian roof':(.23,.38),
        'H58A White Pearl':(.29,.46),'H58A pearl cladding':(.33,.27)}
 
 def load_map(name):
@@ -69,6 +69,7 @@ def studio(key,preview=False):
     bpy.context.preferences.filepaths.file_preview_type='NONE'
     scene=bpy.context.scene
     orm,normal=load_map(key+'-orm'),load_map('paint-normal')
+    PAINT['Grained polymer']=(.72,.05) if key=='jimny-jb74' else (.66,.035)
     for mat in bpy.data.materials:
         if mat.name in PAINT:finish(mat,orm,normal)
         if mat.name=='Interior herringbone':
@@ -148,5 +149,5 @@ def studio(key,preview=False):
         scene.render.filepath=str(OUT/(key+'-cycles.png'))
         bpy.ops.render.render(write_still=True)
 
-for car in ['jimny-jb74','pajero-h58a']:
+for car in (['jimny-jb74'] if '--jimny' in sys.argv else ['jimny-jb74','pajero-h58a']):
     studio(car,'--preview' in sys.argv)

@@ -24,7 +24,7 @@ async function output(name,data,width,height,color=false){
   writeFileSync(folder+name+'.ktx2',bytes);
   console.log(name,width,height,png.length,bytes.length);
 }
-for(const model of ['pajero-h58a','jimny-jb74']){
+for(const model of (process.argv.includes('--jimny')?['jimny-jb74']:['pajero-h58a','jimny-jb74'])){
   const data=readFileSync('outputs/coachwork/'+model+'.occlusion');
   const f=new Float32Array(data.buffer,data.byteOffset,data.length/4);
   const n=1024,px=n*n,orm=Buffer.alloc(4*px),coverage=new Uint8Array(px);
@@ -58,6 +58,7 @@ for(const model of ['pajero-h58a','jimny-jb74']){
   }
   await output(model+'-orm',orm,n,n);
 }
+if(process.argv.includes('--jimny'))process.exit(0);
 // Fine orange peel, shared by both vehicles. Direction from the slope of a
 // wrapped height field. Keep the impact small even in grazing reflections.
 const n=256,normal=Buffer.alloc(n*n*4);

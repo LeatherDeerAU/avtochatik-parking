@@ -1,0 +1,35 @@
+// Portable non-Meshopt copy. Keep the 1:1 object graph and the same material
+// factors as the game. Only painted primitives need UVs and tangent frames.
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {strict as assert} from 'node:assert';
+const require=createRequire(resolve('model-sources/passat/package.json'));
+const {NodeIO}=require('@gltf-transform/core');
+const {ALL_EXTENSIONS,KHRTextureTransform}=require('@gltf-transform/extensions');
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const doc=await io.read('outputs/coachwork/jimny-jb74-tangents.glb'),root=doc.getRoot();
+const make=name=>doc.createTexture(name).setImage(readFileSync('dist/assets/surface/'+name+'.png')).setMimeType('image/png');
+const orm=make('jimny-jb74-orm'),normal=make('paint-normal');
+const ext=doc.createExtension(KHRTextureTransform);
+const materials=['Color_F03','Obsidian roof','Grained polymer'];
+for(const p of root.listMeshes().flatMap(m=>m.listPrimitives())){
+ if(!materials.includes(p.getMaterial().getName())){p.setAttribute('TANGENT',null);p.setAttribute('TEXCOORD_0',null);continue}
+ assert(p.getAttribute('TANGENT'));
+}
+for(const a of root.listAccessors())if(a.listParents().length===1)a.dispose();
+for(const m of root.listMaterials()){
+ if(!materials.includes(m.getName()))continue;
+ m.setOcclusionTexture(orm).setOcclusionStrength(.66).setMetallicRoughnessTexture(orm);
+ m.setNormalTexture(normal).setNormalScale(m.getName()==='Grained polymer'?.095:.043);
+ m.getNormalTextureInfo().setExtension('KHR_texture_transform',ext.createTransform().setScale([8,8]));
+}
+const glb=await io.writeBinary(doc);
+const valid=require(resolve('tooling/fixtures/gltf-validator'));
+const report=await valid.validateBytes(glb,{maxIssues:1000});
+console.log(report.issues.numErrors,report.issues.numWarnings,report.issues.messages.slice(0,4),report.info?.totalTriangleCount);
+assert.equal(report.issues.numErrors,0);
+assert.equal(report.issues.numWarnings,0);
+assert(report.info.hasTextures && report.info.totalTriangleCount < 120000);
+writeFileSync('outputs/coachwork/jimny-jb74-portable.json',JSON.stringify(report,null,2));
+writeFileSync('outputs/coachwork/jimny-jb74-portable.glb',glb);

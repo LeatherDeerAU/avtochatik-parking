@@ -67,7 +67,7 @@ export function offroadDetail(scene,car){
     const independent=mini&&left.front;
     const diff=independent?chassis(.035,.366,z):at(.54);
     if(!independent)link(at(.04),at(.96),.052,iron);
-    add(round,iron,diff,.148,mini?.108:.128,.137);
+    add(round,iron,diff,.148,mini?.108:.135,.137);
     link(diff,chassis(.04,.375,0),.035,black);
     for(const w of [left,right]){
       const {pivot}=w,s=Math.sign(pivot.position.x);

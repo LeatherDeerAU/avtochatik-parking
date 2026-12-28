@@ -427,8 +427,8 @@ function finishPaint(car) {
       THREE.MeshStandardMaterial.prototype.copy.call(coat,source);
       coat.defines={STANDARD:'',PHYSICAL:''};
       coat.clearcoat=1;
-      coat.clearcoatRoughness=.088;
-      coat.roughness=.29;
+      coat.clearcoatRoughness=source.name==='Color_F03'?.05:.088;
+      coat.roughness=source.name==='Color_F03'?.235:.29;
       if(source.name==='New_Material')coat.color.set('#ffda04');
       if(source.name==='Cayman red paint')coat.color.set('#be1014');
       finishes.set(source,coat);

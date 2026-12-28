@@ -42,6 +42,6 @@ export async function loadPajero(){
 export async function loadJimny() {
   const car=await loadFleetCar('jimny-jb74');
   car.group.name='Suzuki Jimny Sierra JB74';
-  car.wheelRadius=.354;
+  car.wheelRadius=.345;
   return car;
 }

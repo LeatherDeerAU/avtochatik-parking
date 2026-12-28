@@ -110,16 +110,14 @@ function trailPaint(car,materials){
     if(!mesh.isMesh||!['Color_F03','H58A White Pearl','H58A pearl cladding'].includes(mesh.material.name))return;
     const clean=cleanFinishes.get(mesh.material)||mesh.material,dirty=clean.clone();
     cleanFinishes.set(dirty,clean);
-    if(clean.name==='Color_F03')dirty.color.set('#bea578');
-    dirty.roughness=.38;dirty.clearcoat=.56;
+    if(clean.name!=='Color_F03'){dirty.roughness=.38;dirty.clearcoat=.56;}
     dirty.onBeforeCompile=shader=>{
       shader.uniforms.coat=coat;
       shader.uniforms.dirt={value:materials.clay};
-      shader.uniforms.twoTone={value:Number(clean.name==='Color_F03')};
       shader.vertexShader='varying vec3 paintPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\npaintPos=position;');
       shader.fragmentShader=`
-        uniform float coat,twoTone;
+        uniform float coat;
         uniform sampler2D dirt;
         varying vec3 paintPos;
         float speck(vec2 p){
@@ -150,9 +148,8 @@ function trailPaint(car,materials){
           float splashZone=texture2D(aoMap,vAoMapUv).a;
           stain*=.35+.65*smoothstep(.04,.64,splashZone);
         #endif
-        vec3 base=mix(diffuseColor.rgb,vec3(.019,.023,.024),twoTone*smoothstep(1.63,1.66,paintPos.y));
         vec3 darkEarth=mix(vec3(.053,.029,.017),mudTint*vec3(.58,.47,.39),.72);
-        diffuseColor.rgb=mix(base,darkEarth,stain*.96);
+        diffuseColor.rgb=mix(diffuseColor.rgb,darkEarth,stain*.96);
       `).replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.88,stain);
@@ -568,7 +565,7 @@ export async function makeTrail({weather,cars,state,notify,clearInput,reset,swit
       // Spin phases are continuous in the existing packet. Average opposite
       // sides so the inner wheel in a turn does not throw fake spray.
       if(prev&&prev.epoch===s.epoch&&dt>0&&dt<.2){
-        const radius=model===7?.3305:.354;
+        const radius=model===7?.3305:.345;
         let front=0,rear=0;
         for(let i=0;i<4;i++){
           const v=(s.spins[i]-prev.spins[i])*radius/(2*dt);
