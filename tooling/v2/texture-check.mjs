@@ -40,7 +40,7 @@ try{
       await route.fulfill({response,body});
     });
     await go(p,target('B','peat')+(mode==='plain'?'&textures=plain':''));
-    await p.waitForFunction(()=>document.getElementById('loading').hidden&&paintTime.length===4);
+    await p.waitForFunction(()=>document.getElementById('loading').hidden&&paintTime.length===7);
     const q=await p.evaluate(()=>{
       const files=performance.getEntriesByType('resource').filter(e=>/surface\/|basis_transcoder\.|brown_mud_02_Diffuse\.jpg/.test(e.name))
         .map(e=>({path:new URL(e.name).pathname,bytes:e.encodedBodySize,reported:e.transferSize}));
@@ -57,7 +57,7 @@ try{
     report.push({mode,index,...q,errors:p.errors});save(out+'/manifest.json',report);
     console.log(mode,q.paintTime.length,q.decodeTime.length,q.fileBytes,q.textureBytes,q.total.toFixed(1),q.decode.toFixed(1));
     assert.deepEqual(p.errors,[]);
-    assert.equal(q.decodeTime.length,mode==='ktx'?4:mode==='plain'?0:3);
+    assert.equal(q.decodeTime.length,mode==='ktx'?7:mode==='plain'?0:6);
     for(const t of q.paintTime)assert.equal(t.compressed,mode==='ktx'||mode==='reject'&&t.name!=='paint-normal');
   }finally{await c.close()}
  }

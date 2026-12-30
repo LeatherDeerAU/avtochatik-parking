@@ -33,6 +33,44 @@ bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.uv.smart_project(angle_limit=math.radians(65),island_margin=.0036,
                          area_weight=.35,correct_aspect=False,scale_to_bounds=True)
 bpy.ops.object.mode_set(mode='OBJECT')
+# Separate material islands can reuse UV0 without consuming paint texels.
+# Axis projection fixes the lettering to the wheel, including when it steers.
+# The centre of the tyre image is reserved for radial tread (height vs depth).
+for ob in bpy.context.view_layer.objects:
+    if ob.type!='MESH':continue
+    mesh=ob.data
+    names={'Tyre','Rear spare','Optical polycarbonate','Ruby cover'}
+    if not any(m.name in names for m in mesh.materials):continue
+    layer=mesh.uv_layers.active or mesh.uv_layers.new(name='Surface')
+    radius=ob.get('radius',.345 if model=='jimny-jb74' else .3305)
+    for face in mesh.polygons:
+        mat=mesh.materials[face.material_index].name
+        if mat not in names:continue
+        on_tread=False
+        if mat in ('Tyre','Rear spare'):
+            def radial(p):
+                if mat=='Tyre':return math.hypot(p.y,p.z)
+                return math.hypot(p.x+(0 if model=='jimny-jb74' else .081),p.z-(.934 if model=='jimny-jb74' else .84))
+            on_tread=min(radial(mesh.vertices[i].co) for i in face.vertices)>.928*radius
+        for loop in face.loop_indices:
+            p=mesh.vertices[mesh.loops[loop].vertex_index].co
+            if mat=='Tyre':
+                x=p.y*(1 if ob['corner'][1]=='L' else -1)
+                y=p.z
+            elif mat=='Rear spare':
+                x=-p.x-(0 if model=='jimny-jb74' else .081)
+                y=p.z-(.934 if model=='jimny-jb74' else .84)
+            else:
+                # 96-mm repeat with no seam across a lens.
+                layer.uv[loop].vector=(p.x/.096,p.z/.096)
+                continue
+            r=math.hypot(x,y)/radius
+            if on_tread:
+                u=.5+.16*max(-1,min(1,(r-.979)*44))
+                v=.5+.115*y/radius
+            else:
+                u,v=.5+.48*x/radius,.5+.48*y/radius
+            layer.uv[loop].vector=(u,v)
 # Keep the position stream for paint and mud. Both bodies use a separate
 # texel bake of local visibility after saving the unmodified materials.
 samples=array('f')
@@ -60,6 +98,12 @@ def bake_contacts(size):
     # construction cage, rolling gear or suspension in the static shadow.
     scene=bpy.context.scene
     scene.render.engine='CYCLES'
+    if '--optix' in argv:
+        prefs=bpy.context.preferences.addons['cycles'].preferences
+        prefs.compute_device_type='OPTIX'
+        prefs.refresh_devices()
+        for device in prefs.devices:device.use=device.type=='OPTIX'
+        scene.cycles.device='GPU' if any(d.use for d in prefs.devices) else 'CPU'
     scene.cycles.samples=1
     scene.cycles.use_denoising=False
     scene.cycles.seed=47

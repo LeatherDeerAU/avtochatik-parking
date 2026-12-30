@@ -24,6 +24,11 @@ async function output(name,data,width,height,color=false){
   writeFileSync(folder+name+'.ktx2',bytes);
   console.log(name,width,height,png.length,bytes.length);
 }
+if(process.argv.includes('--detail')||process.argv.length===2){
+  const {microfinish}=await import('./microfinish.mjs');
+  await microfinish({sharp,output,noise,byte});
+  if(process.argv.includes('--detail'))process.exit(0);
+}
 for(const model of (process.argv.includes('--jimny')?['jimny-jb74']:process.argv.includes('--pajero')?['pajero-h58a']:['pajero-h58a','jimny-jb74'])){
   const data=readFileSync('outputs/coachwork/'+model+'.occlusion');
   const f=new Float32Array(data.buffer,data.byteOffset,data.length/4);

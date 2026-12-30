@@ -36,7 +36,7 @@ EXTRA = {
         forest-view.mjs garden.py garage-review.mjs guide-inputs.mjs guide-play.mjs guide-view.mjs
         inputs.json input-city.mjs inspect.mjs kit-check.mjs lane-paths.mjs latency.mjs layers.mjs levels.mjs map-review.mjs
         maple.mjs maple.py maple-review.mjs mission-smoke.mjs north.mjs north.py package-lock.json package.json
-        paint.mjs pair-bench.mjs pair-covers.mjs paired-touch.mjs portraits.mjs quick.mjs reflection.mjs river-pair.mjs
+        paint.mjs microfinish.mjs pair-bench.mjs pair-covers.mjs paired-touch.mjs portraits.mjs quick.mjs reflection.mjs river-pair.mjs
         crossing-room.mjs ride-check.mjs ride-layout.mjs pathways.mjs reel.mjs replay-clips.mjs returning.mjs extra-goal.mjs route-fit.mjs pocket.mjs review.mjs response-lab.mjs route-covers.mjs route-map.mjs route-map.template.html seat.mjs shell-check.mjs
         soil.mjs stalls.mjs storm.mjs stream-check.mjs street-driver.mjs street-run.mjs
         terrain-worker.ts test-drives.mjs texture-check.mjs thumbs.mjs traffic-lab.mjs travel.mjs wire.mjs

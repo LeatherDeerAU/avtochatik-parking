@@ -69,7 +69,8 @@ def assets():
     for name in ('pine_bark_Diffuse forest_ground_04_Diffuse brown_mud_02_Diffuse '
                  'brown_mud_02_nor_gl gravelly_sand_Diffuse gravelly_sand_nor_gl').split():
         yield 'forest/' + name + '.jpg'
-    for name in ['paint-normal', 'pajero-h58a-orm', 'jimny-jb74-orm']:
+    for name in ['paint-normal', 'pajero-h58a-orm', 'jimny-jb74-orm',
+                 'optic-normal', 'sidewall-normal', 'tyre-roughness']:
         for ext in ['png','ktx2']:
             yield f'surface/{name}.{ext}'
     yield 'surface/outcrop.jpg'

@@ -91,6 +91,13 @@ function tyre(d,p,n,name,level){
     }
   }
   const accessor=(type,array)=>d.createAccessor().setBuffer(d.getRoot().listBuffers()[0]).setType(type).setArray(array);
+  // Levels share the original tyre material. Keep the UV basis attached
+  // to the rebuilt axle even when its vertex count and seam order change.
+  if(p.getAttribute('TEXCOORD_0')){
+    const tex=[],side=n.getExtras().corner.endsWith('L')?-1:1;
+    for(let i=0;i<xyz.length;i+=3)tex.push(.5+.48*side*xyz[i+2]/r,.5-.48*xyz[i+1]/r);
+    p.setAttribute('TEXCOORD_0',accessor('VEC2',new Float32Array(tex)));
+  }
   p.setAttribute('POSITION',accessor('VEC3',new Float32Array(xyz)));
   p.setAttribute('NORMAL',accessor('VEC3',new Float32Array(normal)));
   p.setIndices(accessor('SCALAR',new Uint16Array(indices)));

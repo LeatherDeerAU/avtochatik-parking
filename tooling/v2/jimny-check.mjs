@@ -72,6 +72,21 @@ for(const mini of [false,true]){
       if(o.isMesh){
         tris+=o.geometry.index.count/3;
         if(o.material.userData.lightRole)lights.add(o.material.userData.lightRole);
+        const m=o.material;
+        if(!mini&&['Solar glass','Privacy glass'].includes(m.name)){
+          assert.equal(m.metalness,0,'Dielectric windows required on '+file);
+          assert(m.roughness>=.02&&m.roughness<=.05&&m.transparent&&m.side===T.FrontSide);
+        }
+        if(['Tyre','Rear spare','Optical polycarbonate','Ruby cover'].includes(m.name)){
+          const {position,uv}=o.geometry.attributes;
+          assert.equal(uv?.count,position.count,'Detail UV count for '+m.name+' in '+file);
+          assert(uv.array.every(Number.isFinite));
+          if(m.name==='Tyre'){
+            const box=new T.Box2().setFromPoints(Array.from({length:uv.count},(_,i)=>
+              new T.Vector2(uv.getX(i),uv.getY(i))));
+            assert(box.min.x<.11&&box.min.y<.11&&box.max.x>.89&&box.max.y>.89,'Missing sidewall at '+file);
+          }
+        }
         if(mini&&!tier&&['H58A White Pearl','H58A pearl cladding'].includes(o.material.name)){
           const m=o.material;
           assert(m.isMeshPhysicalMaterial && m.metalness>=.08 && m.metalness<=.15,m.name);

@@ -63,15 +63,56 @@ def finish(mat,orm,normal):
     link(detail.outputs[0],bump.inputs['Color'])
     link(bump.outputs[0],paint['Normal'])
 
+def moulding(mat,maps):
+    tree=mat.node_tree
+    bs=tree.nodes['Principled BSDF']
+    bs.location=(50,180)
+    tree.nodes['Material Output'].location=(410,180)
+    tyre=mat.name in ('Tyre','Rear spare')
+    def image(name,y):
+        t=tree.nodes.new('ShaderNodeTexImage')
+        t.image=maps[name]
+        t.location=(-920,y)
+        return t.outputs['Color']
+    bump=tree.nodes.new('ShaderNodeNormalMap')
+    bump.location=(-254,-120)
+    bump.inputs['Strength'].default_value=.82 if tyre else .24
+    tree.links.new(image('sidewall-normal' if tyre else 'optic-normal',-160),bump.inputs['Color'])
+    tree.links.new(bump.outputs[0],bs.inputs['Normal'])
+    if tyre:
+        grain=image('tyre-roughness',300)
+        rough=tree.nodes.new('ShaderNodeMath')
+        rough.operation='MULTIPLY'
+        rough.location=(-250,154)
+        rough.inputs[1].default_value=.85
+        tree.links.new(grain,rough.inputs[0])
+        tree.links.new(rough.outputs[0],bs.inputs['Roughness'])
+        dust=tree.nodes.new('ShaderNodeMixRGB')
+        dust.blend_type='MULTIPLY'
+        dust.location=(-490,434)
+        dust.inputs[0].default_value=1
+        dust.inputs[1].default_value=tuple(x*1.25 for x in bs.inputs['Base Color'].default_value[:3])+(1,)
+        tree.links.new(grain,dust.inputs[2])
+        tree.links.new(dust.outputs[0],bs.inputs['Base Color'])
+
 def studio(key,preview=False):
     bpy.ops.wm.open_mainfile(filepath=str(OUT/(key+'-v2.blend')),load_ui=False,use_scripts=False)
     bpy.context.preferences.filepaths.save_version=0
     bpy.context.preferences.filepaths.file_preview_type='NONE'
     scene=bpy.context.scene
     orm,normal=load_map(key+'-orm'),load_map('paint-normal')
+    detail={k:load_map(k) for k in ('sidewall-normal','tyre-roughness','optic-normal')}
     PAINT['Grained polymer']=(.72,.05) if key=='jimny-jb74' else (.66,.035)
     for mat in bpy.data.materials:
         if mat.name in PAINT:finish(mat,orm,normal)
+        if mat.name in ('Tyre','Rear spare','Optical polycarbonate','Ruby cover'):
+            moulding(mat,detail)
+        if mat.name in ('Solar glass','Privacy glass'):
+            glass=mat.node_tree.nodes['Principled BSDF'].inputs
+            glass['IOR'].default_value=1.45
+            glass['Specular IOR Level'].default_value=.5
+            glass['Metallic'].default_value=0
+            glass['Coat Weight'].default_value=0
         if mat.name=='Interior herringbone':
             bs=mat.node_tree.nodes.get('Principled BSDF')
             bs.inputs['Sheen Weight'].default_value=.22
@@ -140,7 +181,7 @@ def studio(key,preview=False):
     bpy.ops.wm.save_as_mainfile(filepath=str(dest),compress=True)
     bpy.ops.wm.open_mainfile(filepath=str(dest),load_ui=False,use_scripts=False)
     scene=bpy.context.scene
-    assert len([i for i in bpy.data.images if i.packed_file])==2
+    assert len([i for i in bpy.data.images if i.packed_file])==5
     assert sum(bool(o.get('wheel')) for o in bpy.context.view_layer.objects)==4
     if preview or '--render' in sys.argv:
         if preview:

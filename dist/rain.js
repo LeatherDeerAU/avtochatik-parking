@@ -13,19 +13,45 @@ function paving(t){
 // A compact sky, canopy and ground probe for the forest. The city's street
 // panorama must never appear in the glazing or clearcoat at the quarries.
 function woodlandProbe(renderer){
-  const w=256,h=128,texels=new Float32Array(w*h*4);
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-    const u=i/w*Math.PI*2,v=(j/h-.5)*Math.PI;
-    // The tiny forest probe represents distant canopy, not individual
-    // needles. A binary skyline aliases on clearcoat at grazing angles.
-    const y=Math.sin(v),a=.22+.058*Math.sin(4*u)+.024*Math.cos(7*u)+.012*Math.sin(11*u);
-    const sky=T.MathUtils.smoothstep(y,a-.172,a+.172);
-    const tree=T.MathUtils.smoothstep(y,-.235,-.125);
-    const glint=4*Math.exp(-32*((Math.cos(u)-.32)**2+(y-.59)**2))*Math.max(0,Math.sin(u));
-    const light=(ground,leaf,blue)=>T.MathUtils.lerp(T.MathUtils.lerp(ground,leaf,tree),blue+glint,sky);
-    texels.set([light(.135,.052,.85),light(.112,.085,1.08),light(.081,.043,1.38),1],(j*w+i)*4);
+  // One cached linear HDR panorama. The sun is a unit vector, so it
+  // remains circular at all elevations. Keep the low hemisphere dim.
+  const w=1024,h=512,texels=new Float32Array(w*h*4);
+  const smooth=T.MathUtils.smoothstep;
+  const sunX=.32,sunY=.61,sunZ=Math.sqrt(1-sunX*sunX-sunY*sunY);
+  for(let i=0;i<w;i++){
+    const u=(i+.5)*Math.PI*2/w,cu=Math.cos(u),su=Math.sin(u);
+    // Two rows of conifers with gaps between the trunks. All azimuthal
+    // harmonics are periodic at the equirectangular seam.
+    const ridge=.216+.11*Math.sin(4*u)+.061*Math.cos(9*u)+.045*Math.sin(13*u);
+    const gap=smooth(Math.sin(7*u+.8*Math.cos(4*u)),-.8,.82);
+    const tree=Math.sin(57*u+1.6*Math.sin(12*u));
+    const spruce=ridge+(.148+.105*tree+.041*Math.cos(101*u))*gap;
+    const trunk=smooth(tree,.926,.998);
+    for(let j=0;j<h;j++){
+      const v=((j+.5)/h-.5)*Math.PI,y=Math.sin(v),cv=Math.cos(v);
+      const far=smooth(y,ridge-.046,ridge+.031);
+      const skyline=smooth(y,spruce-.013,spruce+.012);
+      const branch=Math.sin(u*237+v*84)*Math.sin(u*102-v*179);
+      const leaf=.038+.021*branch+.023*Math.sin(u*71+y*36)+.026*(1-trunk);
+      const under=smooth(y,-.24,-.055);
+      const sa=Math.min(1,cv*(cu*sunX+su*sunZ)+y*sunY);
+      const halo=3.9*Math.exp(38*(sa-1))+82*Math.exp(3300*(sa-1));
+      const cloud=.21*Math.cos(11*u+v*7)*Math.sin(7*u-8*v)*cv;
+      const blue=(2.65-1.42*Math.max(y,0))*(1+cloud);
+      const horizon=(slope,earth,canopy,sky,beam)=>{
+        const woods=(leaf*canopy+far*.112)*(1-.59*trunk);
+        const soil=earth*(1-under)+woods*under;
+        return soil+(sky*blue+beam*halo-soil)*skyline+slope*.025*(1-under)*cv;
+      };
+      const a=4*(j*w+i);
+      texels[a]=horizon(cu,.125,.73,.77,1);
+      texels[a+1]=horizon(cu,.112,1.12,.96,.874);
+      texels[a+2]=horizon(cu,.084,.64,1.25,.618);
+      texels[a+3]=1;
+    }
   }
   const hdr=new T.DataTexture(texels,w,h,T.RGBAFormat,T.FloatType);
+  hdr.mapping=T.EquirectangularReflectionMapping;
   hdr.needsUpdate=true;
   const gen=new T.PMREMGenerator(renderer),probe=gen.fromEquirectangular(hdr);
   gen.dispose();hdr.dispose();

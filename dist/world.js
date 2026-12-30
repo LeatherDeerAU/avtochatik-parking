@@ -456,7 +456,7 @@ function provision(i){
     finishPaint(car);
     if(i===0)swiftLED=swiftDetails(car);
     addCarLabel(car,carDescriptions[i].badge||carDescriptions[i].owner,carDescriptions[i].color);
-    await Promise.all([vehicleLevels([car]),finishMaps(car)]);
+    await Promise.all([finishMaps(car),vehicleLevels([car])]);
     if(i===1||i===7)car.updateDetails=offroadDetail(scene,car);
     // Never stage an unfinished model. A failed transfer can be retried
     // while continuing to drive the current car in the previous scene.

@@ -33,6 +33,8 @@ async function load(name,source){
   if(name==='paint-normal'){
     t.wrapS=t.wrapT=T.RepeatWrapping;
     t.repeat.set(8,8);
+  }else if(name==='optic-normal'){
+    t.wrapS=t.wrapT=T.RepeatWrapping;
   }
   t.name=name;
   t.anisotropy=4;
@@ -45,7 +47,7 @@ function texture(name,source){
 export const soilTexture=()=>texture('brown-mud','forest/brown_mud_02_Diffuse.jpg');
 // Both the game and __review load the original GLB. Keep its lighting roles,
 // UVs, opacity modes and material sharing when a loader omits clearcoat.
-function finishMini(root){
+function finishOffroad(root){
   const finishes=new Map();
   function finish(source){
     if(finishes.has(source))return finishes.get(source);
@@ -66,13 +68,14 @@ function finishMini(root){
       m.clearcoat=1;
       m.clearcoatRoughness=.05;
     }else{
-      // Dielectric Fresnel from the environment, with a single outward face.
-      m.ior=pane?1.52:1.586;
+      // One outward face. A second coat would duplicate the air/glass interface.
+      m.ior=pane?1.45:1.586;
+      m.specularIntensity=1;
       m.metalness=0;
-      m.roughness=pane?.05:.036;
-      m.clearcoat=pane?.46:.7;
-      m.clearcoatRoughness=.042;
-      m.envMapIntensity=pane?1.32:1.06;
+      m.roughness=pane?(name==='Solar glass'?.034:.041):.036;
+      m.clearcoat=0;
+      m.envMapIntensity=pane?1.7:1.14;
+      m.side=T.FrontSide;
       m.depthWrite=false;
     }
     finishes.set(source,m);
@@ -86,8 +89,27 @@ function finishMini(root){
 export async function finishMaps(car){
   const name=car.assetName;
   if(name!=='pajero-h58a'&&name!=='jimny-jb74')return;
-  if(name==='pajero-h58a')finishMini(car.modelParts[0]);
-  const [orm,normal]=await Promise.all([texture(name+'-orm'),texture('paint-normal')]);
+  // Convert the shared materials before vehicleLevels captures them.
+  finishOffroad(car.group);
+  const [orm,normal,prism,sidewall,grain]=await Promise.all([
+    texture(name+'-orm'),texture('paint-normal'),texture('optic-normal'),
+    texture('sidewall-normal'),texture('tyre-roughness')]);
+  // rigWheels has reparented all four spinners out of the paint hierarchy.
+  car.group.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const m=mesh.material;
+    const tyre=m.name==='Tyre'||m.name==='Rear spare';
+    if(!tyre&&m.name!=='Optical polycarbonate'&&m.name!=='Ruby cover')return;
+    if(!mesh.geometry.attributes.uv)throw Error('Missing detail UVs '+name+' '+m.name);
+    m.normalMap=tyre?sidewall:prism;
+    m.normalScale.setScalar(tyre?.82:.24);
+    if(tyre){
+      m.roughness=.85;
+      m.roughnessMap=m.map=grain;
+      m.color.setHex(0x191c1e);
+    }
+    m.needsUpdate=true;
+  });
   car.modelParts[0].traverse(mesh=>{
     if(!mesh.isMesh||!['H58A White Pearl','H58A pearl cladding','Color_F03','Grained polymer','Obsidian roof'].includes(mesh.material.name))return;
     if(!mesh.geometry.attributes.uv)throw Error('Missing coat UVs '+name);
