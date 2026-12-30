@@ -1,4 +1,5 @@
 """Create a reproducible developer kit based on the verified runtime allowlist."""
+import argparse
 import gzip
 import io
 import json
@@ -13,7 +14,7 @@ EXTRA = {
     '': 'BUILD.md MODELING.md README.md NETWORKING.md OFFROAD.md ROADMAP.md START_V2.md',
     'tooling': '''
         drive-metrics.mjs feodosiyskaya.py package-game.py package-sources.py
-        polustrovo.py shapki.py vehicle-hulls.mjs test-batches.mjs test-district.mjs
+        polustrovo.py shapki.py vehicle-hulls.mjs test-batches.mjs test-coach-compare.mjs test-district.mjs
         test-expedition.mjs test-forest-v2.mjs test-handling.mjs test-journey.mjs
         test-motion.mjs test-minimap.mjs test-north.mjs test-races.mjs test-shapki.mjs
         test-traffic.mjs test-trail-audio.mjs test-trail-navigation.mjs
@@ -30,6 +31,7 @@ EXTRA = {
         trail-lab.mjs trial-lab.mjs trial-smoke.mjs trials.test.mjs''',
     'tooling/v2': '''
         accuracy.mjs arrival.mjs assets.mjs bench.mjs benois_source.py body-review.mjs coach-roads.mjs coach-review.mjs jimny-check.mjs ridge-video.mjs boot-cpu.mjs bridge.mjs browser.mjs
+        coach-light.mjs coach-compare.mjs
         build-district.mjs build-worker.mjs canopy.mjs horizon.mjs city-facades.mjs city-geometry.mjs
         city-views.mjs club-drive.mjs collection.mjs convoy.mjs codecs.mjs commands.mjs coop.mjs cpu.mjs crash.mjs
         debris-benchmark.mjs drive-city.mjs entry.mjs entry-profile.mjs fleet-shading.mjs fog-lab.mjs
@@ -69,9 +71,22 @@ def members():
             yield ROOT / 'tooling/fixtures/fleet-lod-v1/lod' / f'{model}-l{level}.glb'
 
 def main():
-    OUT.mkdir(exist_ok=True, parents=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='Validate game and source inputs without writing the TGZ')
+    args = parser.parse_args()
     paths = sorted(members())
-    assert len(set(paths)) == len(paths)
+    if len(set(paths)) != len(paths):
+        raise ValueError('Duplicate entry')
+    for p in paths:
+        rel = p.relative_to(ROOT)
+        if p.resolve()!=p or not p.is_file() or any(s.startswith('.') for s in rel.parts):
+            raise ValueError(f'Not a regular input {rel}')
+        if rel.parts[:2]==('server','data') or ('node_modules' in rel.parts and rel.parts[:3]!=('server','node_modules','ws')):
+            raise ValueError(f'Not part of kit {rel}')
+    if args.check:
+        print(f'Developer kit inputs OK · {len(paths)} files')
+        return
+    OUT.mkdir(exist_ok=True, parents=True)
     names = {}
     out = OUT / 'sources-v2.tgz'
     temp = OUT / 'sources-v2.tgz.partial'
@@ -79,10 +94,6 @@ def main():
         with tarfile.open(fileobj=zipped,mode='w',format=tarfile.PAX_FORMAT) as tar:
             for p in paths:
                 rel=p.relative_to(ROOT)
-                if p.resolve()!=p or not p.is_file() or any(s.startswith('.') for s in rel.parts):
-                    raise ValueError(f'Not a regular input {rel}')
-                if rel.parts[:2]==('server','data') or ('node_modules' in rel.parts and rel.parts[:3]!=('server','node_modules','ws')):
-                    raise ValueError(f'Not part of kit {rel}')
                 data=p.read_bytes()
                 name='sources-v2/candidate/'+rel.as_posix()
                 names[name]=sha256(data).hexdigest()

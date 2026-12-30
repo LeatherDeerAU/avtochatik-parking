@@ -1,4 +1,4 @@
-"""One locked photographic rig for successive 4x4 revisions in Blender 5.3."""
+"""One locked photographic rig. --compare adds rear, two low views and four details."""
 from pathlib import Path
 import bpy, sys, json, math
 import numpy as np
@@ -8,6 +8,11 @@ src=Path(sys.argv[1]).resolve()
 dest=Path(sys.argv[2]).resolve()
 quality=sys.argv[3] if len(sys.argv)>3 and not sys.argv[3].startswith('--') else 'final'
 assert quality in ('preview','final')
+if '--compare' in sys.argv:
+    if '--previous-camera' in sys.argv:
+        raise ValueError('Choose --compare or --previous-camera, not both')
+    if (dest/'rig.json').exists():
+        raise FileExistsError(f'Capture already exists in {dest}. Choose a new output directory.')
 dest.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False,use_scripts=False)
 bpy.context.preferences.filepaths.save_version=0
@@ -124,6 +129,16 @@ views={'quarter':((6.26,-7.58,1.10),(0,-.04,.841),80),
        'front':((0,-8,.86),(0,0,.86),3.19),
        'back':((0,8,.86),(0,0,.86),3.19),
        'top':((0,0,8),(0,0,0),4.27)}
+elevations={'side','front','back','top'}
+if '--compare' in sys.argv:
+    views.update({
+        'rear':((-6.18,7.53,1.26),(0,.08,.855),80),
+        'low-front':((3.55,-4.47,.85),(0,-.17,.82),45),
+        'low-rear':((-3.75,4.35,.85),(0,.12,.82),45),
+        'nose':((1.87,-3.18,1.30),(.495,-1.462,.777),65),
+        'post':((3.41,-1.62,1.54),(.727,-.62,1.072),51),
+        'gate':((-1.63,3.98,1.245),(-.012,1.616,.808),53),
+        'rubber':((2.145,-1.60,.55),(.8,-1.095,.395),40)})
 if '--previous-camera' in sys.argv:
     if '--save' in sys.argv:
         raise ValueError('Use --save with the full set of views only')
@@ -134,15 +149,17 @@ def aim(name):
     cam.location=loc
     cam.rotation_euler=(Vector(target)-cam.location).to_track_quat('-Z','Y').to_euler()
     if name=='top':cam.rotation_euler=(0,0,math.pi/2)
-    cam.data.type='PERSP' if name=='quarter' else 'ORTHO'
+    cam.data.type='ORTHO' if name in elevations else 'PERSP'
     if cam.data.type=='ORTHO':cam.data.ortho_scale=k
     else:cam.data.lens=k
     bpy.context.view_layer.update()
 if '--save' in sys.argv:
     aim('quarter')
-    for key in ['side','front','back','top']:
+    for key in views:
+        if key=='quarter':continue
         original=cam
-        cam=bpy.data.objects.new(key.title()+' · orthographic',original.data.copy())
+        kind='orthographic' if key in elevations else 'perspective'
+        cam=bpy.data.objects.new(key.title()+' · '+kind,original.data.copy())
         stage.objects.link(cam)
         aim(key)
         cam.hide_set(True)
@@ -155,4 +172,12 @@ for label in views:
     print(label,flush=True)
     scene.render.filepath=str(dest/(label+'.png'))
     bpy.ops.render.render(write_still=True)
-(dest/'rig.json').write_text(json.dumps(dict(source=sha256(src.read_bytes()).hexdigest(),views=views,quality=quality,lights=[(o.name,list(o.location),o.data.energy) for o in stage.objects if o.type=='LIGHT'],probe=sha256(np.array(bpy.data.images['Polar studio · linear HDR'].pixels,dtype='float32').tobytes()).hexdigest()),indent=2))
+# Compare the capture settings independently from the model being reviewed.
+rig=dict(source=sha256(src.read_bytes()).hexdigest(),views=views,quality=quality,
+         orthographic=sorted(elevations.intersection(views)),
+         sensor=[cam.data.sensor_width,cam.data.sensor_height,cam.data.sensor_fit],
+         color=[scene.view_settings.view_transform,scene.view_settings.look,scene.view_settings.exposure],
+         lights=sorted([o.name,list(o.location),o.data.energy,list(o.data.color),o.data.size,o.data.size_y]
+                       for o in stage.objects if o.type=='LIGHT'),
+         probe=sha256(np.array(bpy.data.images['Polar studio · linear HDR'].pixels,dtype='float32').tobytes()).hexdigest())
+(dest/'rig.json').write_text(json.dumps(rig,indent=2)+'\n',encoding='utf-8')

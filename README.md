@@ -222,19 +222,14 @@ node model-sources/passat/rain-lod.mjs
 ```sh
 mkdir -p outputs/after-rain/toolchain
 python3.13 -m pip install --target outputs/after-rain/toolchain bpy==5.3.1
-npm install --prefix model-sources/passat --no-save @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@1.3.0 gltf-validator@2.0.0-dev.3.10
+npm ci --prefix model-sources/passat
+npm ci --prefix tooling/v2
 sh tooling/coachwork/build.sh
 ```
 
-У каждой машины четыре узла с признаками `wheel`, `front`, `corner`, `radius`. Суппорт с `caliperFor` следует за поворотом колеса. За вращение вокруг оси X отвечает отдельный узел. Игровая система координат задана в метрах, вперёд по +Z, вверх по +Y. При удалении камеры от припаркованного автомобиля дальше 24 м подключается облегчённая геометрия, при приближении до 19 м возвращается детальная. Для активного соперника пороги составляют 54 и 44 м. Выбранная в гараже машина и машина под управлением всегда детальные.
+У каждой машины четыре узла с признаками `wheel`, `front`, `corner`, `radius`. Суппорт с `caliperFor` следует за поворотом колеса. За вращение вокруг оси X отвечает отдельный узел. Игровая система координат задана в метрах, вперёд по +Z, вверх по +Y. Для машин с четырьмя уровнями детализации [клиент](dist/net/detail.js) учитывает размер проекции на экране. При проверке дождись завершения перехода и запиши фактический LOD.
 
-Отдельно [Pajero Mini](tooling/coachwork/pajero.py) можно пересобрать после установки тех же зависимостей.
-
-```sh
-PYTHONPATH=outputs/after-rain/toolchain PYTHONDONTWRITEBYTECODE=1 python3.13 tooling/coachwork/pajero.py
-node tooling/coachwork/pack.mjs pajero-h58a
-node tooling/coachwork/distance.mjs pajero-h58a
-```
+Для внедорожников используй [сборку Jimny и Pajero Mini](BUILD.md#jimny-jb74-и-pajero-mini-h58a). Перед изменениями сохрани исходные кадры. [Парная проверка](BUILD.md#парная-проверка-4x4) собирает локальную галерею с ползунком из студийных кадров, диагностики света и подготовленных масок силуэта. [Методика моделирования](MODELING.md) описывает выбор референсов, проверку формы и материалов.
 
 ## Сравнение и откат с локальными архивами
 

@@ -1,4 +1,5 @@
 """Build the allowlisted, self-contained Node 24 practice game, without club data."""
+import argparse
 from pathlib import Path
 from hashlib import sha256
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -116,8 +117,9 @@ def sources():
         yield p
 
 def main():
-    OUT.mkdir(exist_ok=True, parents=True)
-    dest = OUT / (PREFIX + '.zip')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='Validate inputs without writing the ZIP')
+    args = parser.parse_args()
     entries = sorted(sources())
     if len(set(entries)) != len(entries):
         raise ValueError('Duplicate entry')
@@ -126,6 +128,11 @@ def main():
         if not p.is_file() or p.resolve() != p or p.name.startswith('.'):
             raise ValueError(f'Unexpected file {p.relative_to(ROOT)}')
         names[PREFIX + '/' + p.relative_to(ROOT).as_posix()] = digest(p)
+    if args.check:
+        print(f'Game inputs OK · {len(entries)} files')
+        return
+    OUT.mkdir(exist_ok=True, parents=True)
+    dest = OUT / (PREFIX + '.zip')
     temp = dest.with_suffix('.partial')
     with ZipFile(temp, 'w', compression=ZIP_DEFLATED, compresslevel=6) as out:
         for name,p in zip(names,entries):
